@@ -656,6 +656,17 @@
         .perc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-hairline); }
         .perc-datetime-input { width: auto; max-width: 195px; font-size: 0.77rem; }
 
+        /* Variety x Location (Agro Model) & Extension MD Guide card */
+        .agro-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-left: var(--accent-width) solid var(--brand-primary); border-radius: var(--radius-md); padding: 12px 15px; margin-bottom: 14px; box-shadow: var(--shadow-soft); }
+        .agro-reason-strip { background: var(--brand-tint); border: 1px solid var(--brand-border); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.76rem; color: #064e3b; font-weight: 500; margin-top: 7px; }
+        .agro-md-guide { background: #fffbeb; border: 1px solid #f2cf66; border-left: var(--accent-width) solid var(--border-md); border-radius: var(--radius-sm); padding: 9px 11px; margin-top: 9px; }
+        .agro-md-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 6px; }
+        @media (max-width: 767.98px) { .agro-md-steps { grid-template-columns: 1fr; } }
+        .agro-step-box { background: rgba(255, 255, 255, 0.88); border: 1px solid #f3dfa0; border-radius: 4px; padding: 7px 9px; font-size: 0.74rem; }
+        .agro-deadline-text { color: #b91c1c; font-weight: 700; }
+        .agro-source-badge { font-size: 0.66rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--border-subtle); background: var(--bg-muted); color: var(--text-secondary); white-space: nowrap; }
+        .agro-source-badge.live { background: var(--brand-tint); border-color: var(--brand-border); color: var(--brand-primary); }
+
         @media (max-width: 767.98px) {
             .config-panel { max-height: none; padding: 12px 12px 4px; }
             .main-panel { padding: 8px 12px 24px; }
@@ -787,8 +798,31 @@
                             <input type="text" id="prof_village" class="form-control form-control-sm" onchange="updateProfile()">
                         </div>
                         <div class="col-12">
+                            <label class="small fw-bold" id="lbl-agro-season">Season</label>
+                            <select id="prof_season" class="form-select form-select-sm" onchange="onAgroSeasonChange()">
+                                <option value="boro">Bangladesh Boro</option>
+                                <option value="aman">Bangladesh T. Aman</option>
+                                <option value="japan">Japan (Spring)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
                             <label class="small fw-bold lbl-variety">Rice Variety</label>
+                            <select id="prof_variety_preset" class="form-select form-select-sm mb-1" onchange="onAgroVarietyPresetChange()"></select>
                             <input type="text" id="prof_variety" class="form-control form-control-sm" placeholder="e.g. BRRI Dhan 28" onchange="updateProfile()">
+                            <div id="prof_custom_agro_box" class="row g-1 mt-1 p-2 rounded border bg-light" style="display: none;">
+                                <div class="col-6">
+                                    <label class="small fw-bold" id="lbl-agro-custom-dur" style="font-size:0.72rem;">Duration (days)</label>
+                                    <input type="number" id="prof_custom_dur" class="form-control form-control-sm" min="95" max="185" value="145" onchange="onAgroCustomChange()">
+                                </div>
+                                <div class="col-6">
+                                    <label class="small fw-bold" id="lbl-agro-custom-photo" style="font-size:0.72rem;">Photoperiod</label>
+                                    <select id="prof_custom_photo" class="form-select form-select-sm" onchange="onAgroCustomChange()">
+                                        <option value="none">None (Boro)</option>
+                                        <option value="weak">Weak</option>
+                                        <option value="strong">Strong (Aman)</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-12">
                             <label class="small fw-bold lbl-size">Field Size</label>
@@ -800,12 +834,20 @@
                         </div>
                         <div class="col-12">
                             <label class="small fw-bold lbl-coords">GPS Coordinates</label>
+                            <select id="prof_region_preset" class="form-select form-select-sm mb-1" onchange="onAgroRegionPresetChange()"></select>
                             <div class="input-group input-group-sm">
                                 <input type="text" id="prof_coords" class="form-control" placeholder="Lat, Lng" onchange="updateCoordsManual(this.value)">
                                 <button class="btn btn-outline-secondary" type="button" onclick="getGPS()" id="btn-gps" title="Get GPS">📍</button>
                                 <button class="btn btn-outline-info" type="button" onclick="openGoogleMaps()" title="Open Google Maps">🗺️</button>
                                 <button class="btn btn-outline-danger" type="button" onclick="resetGPS()" title="Reset Coordinates">↺</button>
                             </div>
+                        </div>
+                        <div class="col-12 mt-1 border-top pt-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="prof_agro_enabled" onchange="onAgroToggleChange()">
+                                <label class="form-check-label small fw-bold" id="lbl-agro-enabled" for="prof_agro_enabled">Auto-adjust MD & 3F4D by Variety & Location</label>
+                            </div>
+                            <div id="lbl-agro-help" class="small text-muted" style="font-size: 0.7rem;">Uses variety growth duration & local temperature/daylength.</div>
                         </div>
                         <div class="col-12 mt-2">
                             <label class="small fw-bold text-muted">Shared Drive Link (e.g. Google Drive) <span style="font-size: 0.7rem">(Optional)</span></label>
@@ -1003,6 +1045,7 @@
             <div class="tab-content">
                 <div class="tab-pane fade show active" id="tab-table">
                     <div id="behavior-panel"></div>
+                    <div id="agro-panel"></div>
                     <div id="percolation-panel"></div>
                     <div class="card" id="tour-step-3">
                         <table class="table mb-0">
@@ -1461,7 +1504,34 @@ const TRANSLATIONS = {
         perc_export_ics: "Add to Calendar (.ics)",
         perc_overdue: "Overdue",
         perc_done: "Done",
-        perc_reset_confirm: "Reset irrigation water depth measurement record for this farmer?"
+        perc_reset_confirm: "Reset irrigation water depth measurement record for this farmer?",
+        // --- Variety x Location (Agro Model) ---
+        agro_season: "Season",
+        agro_season_boro: "Bangladesh Boro",
+        agro_season_aman: "Bangladesh T. Aman",
+        agro_season_japan: "Japan (Spring)",
+        agro_preset_none: "-- Keep fixed days (Manual text) --",
+        agro_region_none: "-- Select Region (or use GPS below) --",
+        agro_custom_dur: "Duration (days)",
+        agro_custom_photo: "Photoperiod",
+        agro_enabled: "Auto-adjust MD & 3F4D by Variety & Location",
+        agro_help: "Uses variety growth duration & local temperature/daylength.",
+        agro_src_live: "Open-Meteo Actual + Normal",
+        agro_src_offline: "Built-in Climate (Offline)",
+        agro_md_guide_title: "🌾 Field Decision Guide: MD Start",
+        agro_step1_title: "1. Target Date",
+        agro_step1_body: "Target start is <strong>{date}</strong> ({dat} DAT). Visit 3–5 days earlier to check tillers.",
+        agro_step2_title: "2. Field Tiller Check",
+        agro_step2_default: "Start MD when avg. tillers reach ~80% of ideal panicles (~10–11/hill).",
+        agro_step3_title: "3. Latest Safe Deadline",
+        agro_step3_body: "Wait a few days if tillers are low, but do NOT delay past <strong>{date}</strong> ({dat} DAT) to avoid PI stress.",
+        agro_guard_low: "*Minimum transplanting-age guard ({minDat} DAT) applied.",
+        agro_reason_cool: "Cooler local temperature (avg {avgT}°C) shifts heading & 3F4D {shift} days later.",
+        agro_reason_warm: "Warmer local temperature (avg {avgT}°C) shifts heading & 3F4D {shift} days earlier.",
+        agro_reason_same: "Local temperature (avg {avgT}°C) closely matches the reference baseline.",
+        agro_reason_photo: " Daylength response at {lat}°N is also applied.",
+        agro_reason_yp: "Locked to field-observed Young Panicle ({yp}) for PI flooding & 3F4D start.",
+        agro_default_loc_note: " (Using Gazipur baseline — set Region or GPS for local climate)"
     },
     bn: {
         title: "৩এফ৪ডি+এমডি প্রো",
@@ -1585,7 +1655,34 @@ const TRANSLATIONS = {
         perc_export_ics: "ক্যালেন্ডারে যোগ করুন (.ics)",
         perc_overdue: "সময় পার হয়েছে",
         perc_done: "সম্পন্ন",
-        perc_reset_confirm: "এই কৃষকের পানি কমা পরীক্ষার রেকর্ড রিসেট করবেন?"
+        perc_reset_confirm: "এই কৃষকের পানি কমা পরীক্ষার রেকর্ড রিসেট করবেন?",
+        // --- Variety x Location (Agro Model) ---
+        agro_season: "মৌসুম",
+        agro_season_boro: "বাংলাদেশ বোরো",
+        agro_season_aman: "বাংলাদেশ আমন",
+        agro_season_japan: "জাপান (বসন্ত)",
+        agro_preset_none: "-- নির্দিষ্ট দিন রাখুন (ম্যানুয়াল) --",
+        agro_region_none: "-- অঞ্চল নির্বাচন করুন (অথবা নিচে GPS) --",
+        agro_custom_dur: "জীবনকাল (দিন)",
+        agro_custom_photo: "আলোকসংবেদিতা",
+        agro_enabled: "জাত ও এলাকা অনুযায়ী MD ও 3F4D স্বয়ংক্রিয় হিসাব",
+        agro_help: "জাতের জীবনকাল ও স্থানীয় তাপমাত্রা/দিনের দৈর্ঘ্য ব্যবহার করে।",
+        agro_src_live: "Open-Meteo প্রকৃত+স্বাভাবিক",
+        agro_src_offline: "অফলাইন স্বাভাবিক তাপমাত্রা",
+        agro_md_guide_title: "🌾 মাঠ পর্যায়ের নির্দেশিকা: এমডি (MD) শুরু",
+        agro_step1_title: "১. সম্ভাব্য তারিখ",
+        agro_step1_body: "সম্ভাব্য তারিখ <strong>{date}</strong> ({dat} DAT)। এর ৩–৫ দিন আগে মাঠে কুশি গুনে দেখুন।",
+        agro_step2_title: "২. মাঠে কুশি যাচাই",
+        agro_step2_default: "গড় কুশি আদর্শ শীষের ৮০% (প্রায় ১০–১১টি/গুছি) হলে এমডি শুরু করুন।",
+        agro_step3_title: "৩. দেরি করার শেষ সীমা",
+        agro_step3_body: "কুশি কম থাকলে অপেক্ষা করুন, তবে <strong>{date}</strong> ({dat} DAT)-এর পরে নয় — নাহলে শীষ আসার সময় ক্ষতি হবে।",
+        agro_guard_low: "*খুব তাড়াতাড়ি পানি শুকানো এড়াতে রোপণের পর ন্যূনতম {minDat} দিনের সুরক্ষা প্রয়োগ হয়েছে।",
+        agro_reason_cool: "অপেক্ষাকৃত ঠান্ডা আবহাওয়ার (গড় {avgT}°C) কারণে শীষ আসা ও ৩এফ৪ডি {shift} দিন পিছিয়েছে।",
+        agro_reason_warm: "অপেক্ষাকৃত উষ্ণ আবহাওয়ার (গড় {avgT}°C) কারণে শীষ আসা ও ৩এফ৪ডি {shift} দিন এগিয়েছে।",
+        agro_reason_same: "স্থানীয় তাপমাত্রা (গড় {avgT}°C) আদর্শ মানের কাছাকাছি রয়েছে।",
+        agro_reason_photo: " {lat}°N অক্ষাংশে দিনের দৈর্ঘ্যের প্রভাবও হিসাব করা হয়েছে।",
+        agro_reason_yp: "মাঠে কচি শীষ দেখার তারিখ ({yp}) অনুযায়ী প্লাবন ও ৩এফ৪ডি ঠিক করা হয়েছে।",
+        agro_default_loc_note: " (গাজীপুর আদর্শ মান ব্যবহৃত — স্থানীয় তাপমাত্রার জন্য অঞ্চল বা GPS দিন)"
     }
 };
 
@@ -1654,7 +1751,10 @@ function changeLanguage(lang) {
         'lbl-sm-hd-das': 'sm_hd_das',
         'lbl-sm-enable-pitan': 'sm_enable_pitan', 'lbl-sm-p-start-date': 'sm_p_start_date', 'lbl-sm-p-dur': 'sm_p_dur',
         'opt_mode_prof': 'mode_prof', 'opt_mode_simple': 'mode_simple',
-        'lbl-pledge': 'lbl_pledge'
+        'lbl-pledge': 'lbl_pledge',
+        'lbl-agro-season': 'agro_season', 'lbl-agro-custom-dur': 'agro_custom_dur',
+        'lbl-agro-custom-photo': 'agro_custom_photo', 'lbl-agro-enabled': 'agro_enabled',
+        'lbl-agro-help': 'agro_help'
     };
     for(const [id, key] of Object.entries(staticIds)) {
         const el = document.getElementById(id);
@@ -1714,6 +1814,7 @@ function changeLanguage(lang) {
     if(logicBtn) logicBtn.innerText = t('logic_config');
 
     updateSizeUnitOptions();
+    if (typeof populateAgroDropdowns === 'function') populateAgroDropdowns();
     initInputs(); 
     loadActiveFarmer(); 
 }
@@ -1861,6 +1962,7 @@ function loadActiveFarmer() {
     if(f.fieldSizeUnit) document.getElementById('prof_size_unit').value = f.fieldSizeUnit;
     document.getElementById('prof_coords').value = f.coordinates || "";
     document.getElementById('prof_driveLink').value = f.driveLink || "";
+    if (typeof syncAgroProfileUI === 'function') syncAgroProfileUI(f);
 
     ['p_dur','md_dur','pi_check_off','hd_das','pi_off','f3d_off','hv_off', 'sm_md_start_off', 'sm_md_dur', 'sm_flood_start_off', 'sm_flood_start_tp_off', 'sm_flood_dur', 'sm_hd_das', 'sm_p_dur'].forEach(k => {
         if(f.settings[k] === undefined) f.settings[k] = DEFAULT_SETTINGS[k];
@@ -1892,6 +1994,9 @@ function loadActiveFarmer() {
         fetchWeather(f.coordinates);
     } else if (typeof fetchWeather === 'function') {
         document.getElementById('weather-widget').style.display = 'none';
+    }
+    if (typeof triggerAgroClimateFetch === 'function' && f.agro_model && f.agro_model.enabled) {
+        triggerAgroClimateFetch(f);
     }
 }
 
@@ -1940,8 +2045,15 @@ function getGPS() {
             const coords = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
             document.getElementById('prof_coords').value = coords;
             farmers[activeIdx].coordinates = coords;
+            if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
+            const regSel = document.getElementById('prof_region_preset');
+            if (regSel) regSel.value = "";
             saveToLocal();
             if (typeof fetchWeather === 'function') fetchWeather(coords);
+            if (typeof triggerAgroClimateFetch === 'function' && farmers[activeIdx].agro_model && farmers[activeIdx].agro_model.enabled) {
+                triggerAgroClimateFetch(farmers[activeIdx]);
+                recalculate('all');
+            }
             alert("Coordinates updated!");
         }, () => alert("Unable to retrieve location."));
     } else {
@@ -1952,7 +2064,15 @@ function getGPS() {
 function updateCoordsManual(val) {
     if(farmers[activeIdx]) {
         farmers[activeIdx].coordinates = val;
+        if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
+        const regSel = document.getElementById('prof_region_preset');
+        if (regSel) regSel.value = "";
         saveToLocal();
+        if (typeof fetchWeather === 'function') fetchWeather(val);
+        if (typeof triggerAgroClimateFetch === 'function' && farmers[activeIdx].agro_model && farmers[activeIdx].agro_model.enabled) {
+            triggerAgroClimateFetch(farmers[activeIdx]);
+            recalculate('all');
+        }
     }
 }
 
@@ -1961,7 +2081,11 @@ function resetGPS() {
         document.getElementById('prof_coords').value = "";
         if(farmers[activeIdx]) {
             farmers[activeIdx].coordinates = "";
+            if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
+            const regSel = document.getElementById('prof_region_preset');
+            if (regSel) regSel.value = "";
             saveToLocal();
+            if (farmers[activeIdx].agro_model && farmers[activeIdx].agro_model.enabled) recalculate('all');
         }
     }
 }
@@ -2071,12 +2195,15 @@ function recalculate(triggerId) {
             }
         } 
     };
+    const agroActive = !!(f.agro_model && f.agro_model.enabled && typeof runAgroPhenology === 'function');
+    const agroTpAge = agroActive ? (getFarmerAgroVariety(f).tpAge || 35) : 35;
+    window.__lastAgroResult = null;
     if (!document.getElementById('date_sowing').value) {
         if (document.getElementById('date_heading').value) {
             let hdDas = isSimple ? f.settings.sm_hd_das : f.settings.hd_das;
             setV('sowing', addDays(new Date(document.getElementById('date_heading').value), -parseInt(hdDas)));
         }
-        else if (document.getElementById('date_tp').value) setV('sowing', addDays(new Date(document.getElementById('date_tp').value), -35));
+        else if (document.getElementById('date_tp').value) setV('sowing', addDays(new Date(document.getElementById('date_tp').value), -agroTpAge));
         else if (document.getElementById('date_md_start').value) {
             let mdOff = isSimple ? f.settings.sm_md_start_off : f.settings.md_start_off;
             setV('sowing', addDays(new Date(document.getElementById('date_md_start').value), -parseInt(mdOff)));
@@ -2085,13 +2212,21 @@ function recalculate(triggerId) {
     const sowingStr = document.getElementById('date_sowing').value;
     const sowing = sowingStr ? new Date(sowingStr) : null;
     if (sowing) {
-        setV('tp', addDays(sowing, 35));
+        setV('tp', addDays(sowing, agroTpAge));
     }
     
     const tpStr = document.getElementById('date_tp').value;
     const actualTp = tpStr ? new Date(tpStr) : null;
+    let agroRes = null;
 
-    if (actualTp) {
+    if (agroActive && sowingStr && tpStr) {
+        const ypElVal = document.getElementById('date_yp') ? document.getElementById('date_yp').value : "";
+        agroRes = runAgroPhenology(f, parseAgroISO(sowingStr), parseAgroISO(tpStr), (f.use_yp && ypElVal) ? parseAgroISO(ypElVal) : null);
+        window.__lastAgroResult = agroRes;
+        setV('md_start', agroRes.mdStart);
+        setV('heading', agroRes.headingDate);
+        setV('pi_flood_start', agroRes.piFloodStart);
+    } else if (actualTp) {
         let mdOff = isSimple ? f.settings.sm_md_start_off : f.settings.md_start_off;
         let hdDas = isSimple ? f.settings.sm_hd_das : f.settings.hd_das;
         setV('md_start', addDays(actualTp, parseInt(mdOff) - 35));
@@ -2144,7 +2279,11 @@ function recalculate(triggerId) {
     const hdStr = document.getElementById('date_heading').value;
     if (hdStr) {
         const hd = new Date(hdStr);
-        if (!isSimple) {
+        if (agroRes) {
+            const piStartStr = document.getElementById('date_pi_flood_start').value;
+            const floodDur = isSimple ? (parseInt(f.settings.sm_flood_dur) || 4) : ((parseInt(f.settings.pi_off) - parseInt(f.settings.f3d_off)) || 4);
+            if(piStartStr) setV('pi_flood_end', addDays(new Date(piStartStr), floodDur));
+        } else if (!isSimple) {
             const piOff = parseInt(f.settings.pi_off);
             const f3dOff = parseInt(f.settings.f3d_off);
             if (f.use_yp && document.getElementById('date_yp').value) setV('pi_flood_start', new Date(document.getElementById('date_yp').value));
@@ -2171,7 +2310,7 @@ function recalculate(triggerId) {
             const f3dEndStr = document.getElementById('date_f3d_end').value;
             if(f3dEndStr) setV('last_irr', addDays(new Date(f3dEndStr), 1));
         }
-        setV('harvest', addDays(hd, f.settings.hv_off));
+        setV('harvest', agroRes ? agroRes.harvestDate : addDays(hd, f.settings.hv_off));
     }
     const sVal = document.getElementById('date_sowing').value;
     const tVal = document.getElementById('date_tp').value;
@@ -2532,6 +2671,654 @@ function renderPercolationPanel() {
     </div>`;
 }
 
+// ============================================================================
+// --- Variety x Location Phenology Engine (Boro / T. Aman / Japan, Offline+Live) ---
+// ============================================================================
+const AGRO_CONFIG = {
+    T_BASE: 10.0,
+    T_OPT: 30.0,
+    T_CEIL: 42.0,
+    PI_BEFORE_HD: 25,
+    F3D_BEFORE_HD: 21,
+    MD_DUR: 8,
+    MD_BUFFER: 7,
+    MD_MIN_GAP_PI: 3,
+    MD_MIN_DAT_BORO: 35,
+    MD_MIN_DAT_SHORT: 30,
+    PHOTO_PARAMS: {
+        none:   { pCrit: 24.0, span: 1.5, minRate: 1.0,  bvpFrac: 1.0  },
+        weak:   { pCrit: 12.6, span: 1.8, minRate: 0.55, bvpFrac: 0.35 },
+        strong: { pCrit: 12.0, span: 1.3, minRate: 0.15, bvpFrac: 0.30 }
+    }
+};
+
+const AGRO_REGIONS = [
+    { id: 'rangpur',    group: 'bd', lat: 25.74, lng: 89.25, name: { en: 'Rangpur (North BD)', bn: 'রংপুর (উত্তর)' },
+      tMean: [16.8, 20.0, 24.5, 27.5, 28.4, 29.0, 29.1, 29.3, 28.7, 26.8, 22.8, 18.6] },
+    { id: 'mymensingh', group: 'bd', lat: 24.75, lng: 90.41, name: { en: 'Mymensingh', bn: 'ময়মনসিংহ' },
+      tMean: [18.2, 21.1, 25.3, 27.9, 28.6, 28.8, 28.8, 28.9, 28.6, 27.1, 23.5, 19.6] },
+    { id: 'rajshahi',   group: 'bd', lat: 24.37, lng: 88.60, name: { en: 'Rajshahi (NW BD)', bn: 'রাজশাহী (উত্তর-পশ্চিম)' },
+      tMean: [17.6, 20.8, 25.9, 29.5, 30.0, 29.8, 29.1, 29.2, 28.9, 27.3, 23.2, 19.0] },
+    { id: 'gazipur',    group: 'bd', lat: 23.99, lng: 90.42, name: { en: 'Gazipur / Dhaka', bn: 'গাজীপুর / ঢাকা' },
+      tMean: [18.8, 21.9, 26.2, 28.8, 29.1, 29.1, 28.8, 28.9, 28.7, 27.4, 24.0, 20.1] },
+    { id: 'cumilla',    group: 'bd', lat: 23.46, lng: 91.18, name: { en: 'Cumilla (East BD)', bn: 'কুমিল্লা (পূর্ব)' },
+      tMean: [18.9, 21.8, 25.8, 28.1, 28.7, 28.7, 28.5, 28.7, 28.5, 27.3, 24.0, 20.2] },
+    { id: 'barishal',   group: 'bd', lat: 22.70, lng: 90.35, name: { en: 'Barishal (South BD)', bn: 'বরিশাল (দক্ষিণ)' },
+      tMean: [19.6, 22.7, 26.8, 29.0, 29.3, 28.9, 28.5, 28.6, 28.6, 27.6, 24.5, 20.8] },
+    { id: 'niigata',    group: 'jp', lat: 37.92, lng: 139.04, name: { en: 'Niigata (Japan)', bn: 'নিগাতা (জাপান)' },
+      tMean: [2.8, 3.1, 6.2, 11.6, 16.9, 20.8, 24.8, 26.6, 22.5, 16.5, 10.6, 5.4] },
+    { id: 'tsukuba',    group: 'jp', lat: 36.08, lng: 140.11, name: { en: 'Tsukuba (Japan)', bn: 'সুকুবা (জাপান)' },
+      tMean: [3.5, 4.5, 7.9, 13.0, 17.8, 21.1, 24.9, 26.1, 22.6, 17.0, 11.2, 5.9] },
+    { id: 'fukuoka',    group: 'jp', lat: 33.59, lng: 130.40, name: { en: 'Fukuoka (Japan)', bn: 'ফুকুওকা (জাপান)' },
+      tMean: [6.6, 7.5, 10.8, 15.5, 20.0, 23.4, 27.5, 28.4, 24.7, 19.5, 14.1, 8.9] }
+];
+
+const AGRO_VARIETY_GROUPS = {
+    brri:   { en: 'BRRI Varieties', bn: 'ব্রি (BRRI) প্রধান জাত' },
+    bina:   { en: 'BINA Varieties', bn: 'বিনা (BINA) জাত' },
+    hybrid: { en: 'Hybrid Varieties', bn: 'হাইব্রিড জাত' },
+    local:  { en: 'Popular Local / Regional', bn: 'জনপ্রিয় স্থানীয় জাত' },
+    japan:  { en: 'Japanese Varieties', bn: 'জাপানি জাত' },
+    custom: { en: 'Custom', bn: 'কাস্টম' }
+};
+
+const AGRO_VARIETIES = [
+    // Bangladesh Boro: BRRI
+    { id: 'brri_dhan28', group: 'brri', season: 'boro', label: 'BRRI dhan28', name: { en: 'BRRI dhan28 (Short, 140d)', bn: 'ব্রি ধান২৮ (স্বল্পমেয়াদি, ১৪০ দিন)' },
+      duration: 140, headingDas: 112, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan81', group: 'brri', season: 'boro', label: 'BRRI dhan81', name: { en: 'BRRI dhan81 (Short fine, 142d)', bn: 'ব্রি ধান৮১ (চিকন, ১৪২ দিন)' },
+      duration: 142, headingDas: 114, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan88', group: 'brri', season: 'boro', label: 'BRRI dhan88', name: { en: 'BRRI dhan88 (Short, 142d)', bn: 'ব্রি ধান৮৮ (স্বল্পমেয়াদি, ১৪২ দিন)' },
+      duration: 142, headingDas: 114, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan67', group: 'brri', season: 'boro', label: 'BRRI dhan67', name: { en: 'BRRI dhan67 (Salt-tolerant, 143d)', bn: 'ব্রি ধান৬৭ (লবণসহিষ্ণু, ১৪৩ দিন)' },
+      duration: 143, headingDas: 115, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan96', group: 'brri', season: 'boro', label: 'BRRI dhan96', name: { en: 'BRRI dhan96 (Medium-short, 145d)', bn: 'ব্রি ধান৯৬ (মাঝারি, ১৪৫ দিন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan74', group: 'brri', season: 'boro', label: 'BRRI dhan74', name: { en: 'BRRI dhan74 (Zn-rich, 146d)', bn: 'ব্রি ধান৭৪ (জিংক সমৃদ্ধ, ১৪৬ দিন)' },
+      duration: 146, headingDas: 118, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan100', group: 'brri', season: 'boro', label: 'BRRI dhan100', name: { en: 'BRRI dhan100 (Zn-rich, 148d)', bn: 'ব্রি ধান১০০ (জিংক সমৃদ্ধ, ১৪৮ দিন)' },
+      duration: 148, headingDas: 120, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan102', group: 'brri', season: 'boro', label: 'BRRI dhan102', name: { en: 'BRRI dhan102 (Zn-rich HYV, 150d)', bn: 'ব্রি ধান১০২ (জিংক সমৃদ্ধ, ১৫০ দিন)' },
+      duration: 150, headingDas: 122, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan58', group: 'brri', season: 'boro', label: 'BRRI dhan58', name: { en: 'BRRI dhan58 (Medium, 152d)', bn: 'ব্রি ধান৫৮ (মাঝারি, ১৫২ দিন)' },
+      duration: 152, headingDas: 124, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan50', group: 'brri', season: 'boro', label: 'BRRI dhan50', name: { en: 'BRRI dhan50 / Banglamati (155d)', bn: 'ব্রি ধান৫০ / বাংলামতি (১৫৫ দিন)' },
+      duration: 155, headingDas: 125, ripenDays: 30, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01',
+      tillerNote: { en: 'Avg. tillers (≥2 leaves) > 11/hill (80% of ideal panicles)', bn: 'গড় কুশি (কমপক্ষে ২ পাতাসহ) > ১১টি/গুছি' } },
+    { id: 'brri_dhan89', group: 'brri', season: 'boro', label: 'BRRI dhan89', name: { en: 'BRRI dhan89 (Long, 156d)', bn: 'ব্রি ধান৮৯ (দীর্ঘমেয়াদি, ১৫৬ দিন)' },
+      duration: 156, headingDas: 127, ripenDays: 29, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan29', group: 'brri', season: 'boro', label: 'BRRI dhan29', name: { en: 'BRRI dhan29 (Long, 160d)', bn: 'ব্রি ধান২৯ (দীর্ঘমেয়াদি, ১৬০ দিন)' },
+      duration: 160, headingDas: 130, ripenDays: 30, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_dhan92', group: 'brri', season: 'boro', label: 'BRRI dhan92', name: { en: 'BRRI dhan92 (Long, 160d)', bn: 'ব্রি ধান৯২ (দীর্ঘমেয়াদি, ১৬০ দিন)' },
+      duration: 160, headingDas: 130, ripenDays: 30, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    // Bangladesh Boro: BINA
+    { id: 'bina_dhan14', group: 'bina', season: 'boro', label: 'BINA dhan-14', name: { en: 'BINA dhan-14 (Ultra-short, 128d)', bn: 'বিনা ধান-১৪ (অতি স্বল্পমেয়াদি, ১২৮ দিন)' },
+      duration: 128, headingDas: 100, ripenDays: 28, tpAge: 30, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'bina_dhan10', group: 'bina', season: 'boro', label: 'BINA dhan-10', name: { en: 'BINA dhan-10 (Short salt-tol., 132d)', bn: 'বিনা ধান-১০ (লবণসহিষ্ণু, ১৩২ দিন)' },
+      duration: 132, headingDas: 104, ripenDays: 28, tpAge: 32, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'bina_dhan24', group: 'bina', season: 'boro', label: 'BINA dhan-24', name: { en: 'BINA dhan-24 (Medium, 145d)', bn: 'বিনা ধান-২৪ (মাঝারি, ১৪৫ দিন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    // Bangladesh Boro: Hybrid
+    { id: 'hybrid_boro_std', group: 'hybrid', season: 'boro', label: 'Hybrid Boro', name: { en: 'Hybrid Boro Std (SL-8H / Heera / Tejgold, 145d)', bn: 'হাইব্রিড বোরো (SL-8H / হীরা / তেজগোল্ড, ১৪৫ দিন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 32, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    { id: 'brri_hybrid_dhan3', group: 'hybrid', season: 'boro', label: 'BRRI hybrid dhan3/5/8', name: { en: 'BRRI hybrid dhan3 / 5 / 8 (145d)', bn: 'ব্রি হাইব্রিড ধান৩ / ৫ / ৮ (১৪৫ দিন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 32, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    // Bangladesh Boro: Local
+    { id: 'rod_miniket', group: 'local', season: 'boro', label: 'Rod Miniket', name: { en: 'Rod Miniket (Medium, 145d)', bn: 'রড মিনিকেট (মাঝারি, ১৪৫ দিন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01',
+      tillerNote: { en: 'Avg. tillers (≥2 leaves) > 10/hill (80% of ideal panicles)', bn: 'গড় কুশি (কমপক্ষে ২ পাতাসহ) > ১০টি/গুছি' } },
+    { id: 'zirashail_boro', group: 'local', season: 'boro', label: 'Zira / Zirashail', name: { en: 'Zira / Zirashail (Boro fine, 143d)', bn: 'জিরা / জিরাশাইল (বোরো চিকন, ১৪৩ দিন)' },
+      duration: 143, headingDas: 115, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null },
+    // Bangladesh T. Aman: BRRI
+    { id: 'brri_dhan75', group: 'brri', season: 'aman', label: 'BRRI dhan75', name: { en: 'BRRI dhan75 (T. Aman ultra-short, 112d)', bn: 'ব্রি ধান৭৫ (আমন, অতি স্বল্পমেয়াদি, ১১২ দিন)' },
+      duration: 112, headingDas: 84, ripenDays: 28, tpAge: 25, photo: 'none', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'brri_dhan71', group: 'brri', season: 'aman', label: 'BRRI dhan71', name: { en: 'BRRI dhan71 (T. Aman short, 115d)', bn: 'ব্রি ধান৭১ (আমন, খরাসহিষ্ণু, ১১৫ দিন)' },
+      duration: 115, headingDas: 87, ripenDays: 28, tpAge: 25, photo: 'none', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'brri_dhan87', group: 'brri', season: 'aman', label: 'BRRI dhan87', name: { en: 'BRRI dhan87 (T. Aman HYV fine, 127d)', bn: 'ব্রি ধান৮৭ (আমন, উচ্চফলনশীল চিকন, ১২৭ দিন)' },
+      duration: 127, headingDas: 97, ripenDays: 30, tpAge: 28, photo: 'weak', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'brri_dhan49', group: 'brri', season: 'aman', label: 'BRRI dhan49', name: { en: 'BRRI dhan49 (T. Aman, weak PS, 135d)', bn: 'ব্রি ধান৪৯ (আমন, মৃদু আলোকসংবেদী, ১৩৫ দিন)' },
+      duration: 135, headingDas: 105, ripenDays: 30, tpAge: 28, photo: 'weak', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'brri_dhan34', group: 'brri', season: 'aman', label: 'BRRI dhan34', name: { en: 'BRRI dhan34 (T. Aman, aromatic PS, 135d)', bn: 'ব্রি ধান৩৪ (আমন, সুগন্ধি আলোকসংবেদী, ১৩৫ দিন)' },
+      duration: 135, headingDas: 105, ripenDays: 30, tpAge: 30, photo: 'strong', refRegion: 'gazipur', refSow: '07-10', tillerNote: null },
+    { id: 'brri_dhan51', group: 'brri', season: 'aman', label: 'BRRI dhan51', name: { en: 'BRRI dhan51 (T. Aman Sub1, 142d)', bn: 'ব্রি ধান৫১ (আমন, জলমগ্নতাসহিষ্ণু, ১৪২ দিন)' },
+      duration: 142, headingDas: 112, ripenDays: 30, tpAge: 30, photo: 'weak', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'brri_dhan52', group: 'brri', season: 'aman', label: 'BRRI dhan52', name: { en: 'BRRI dhan52 (T. Aman Sub1, 145d)', bn: 'ব্রি ধান৫২ (আমন, জলমগ্নতাসহিষ্ণু, ১৪৫ দিন)' },
+      duration: 145, headingDas: 115, ripenDays: 30, tpAge: 30, photo: 'weak', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'br11', group: 'brri', season: 'aman', label: 'BR11 / Mukta', name: { en: 'BR11 / Mukta (T. Aman, PS, 145d)', bn: 'বিআর১১ / মুক্তা (আমন, আলোকসংবেদী, ১৪৫ দিন)' },
+      duration: 145, headingDas: 115, ripenDays: 30, tpAge: 30, photo: 'strong', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    // Bangladesh T. Aman: BINA
+    { id: 'bina_dhan7', group: 'bina', season: 'aman', label: 'BINA dhan-7', name: { en: 'BINA dhan-7 (T. Aman short, 115d)', bn: 'বিনা ধান-৭ (আমন, স্বল্পমেয়াদি, ১১৫ দিন)' },
+      duration: 115, headingDas: 87, ripenDays: 28, tpAge: 25, photo: 'none', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    { id: 'bina_dhan17', group: 'bina', season: 'aman', label: 'BINA dhan-17', name: { en: 'BINA dhan-17 (T. Aman short HYV, 118d)', bn: 'বিনা ধান-১৭ (আমন, স্বল্পমেয়াদি, ১১৮ দিন)' },
+      duration: 118, headingDas: 90, ripenDays: 28, tpAge: 25, photo: 'none', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    // Bangladesh T. Aman: Local
+    { id: 'swarna', group: 'local', season: 'aman', label: 'Swarna / Gutiswarna', name: { en: 'Swarna / Gutiswarna (T. Aman PS, 148d)', bn: 'স্বর্ণা / গুটিস্বর্ণা (আমন, আলোকসংবেদী, ১৪৮ দিন)' },
+      duration: 148, headingDas: 118, ripenDays: 30, tpAge: 30, photo: 'strong', refRegion: 'gazipur', refSow: '07-01', tillerNote: null },
+    // Japan
+    { id: 'koshihikari', group: 'japan', season: 'japan', label: 'Koshihikari', name: { en: 'Koshihikari (Japan, ~135d)', bn: 'কোশিহিকারি (জাপান, ১৩৫ দিন)' },
+      duration: 135, headingDas: 98, ripenDays: 37, tpAge: 25, photo: 'weak', refRegion: 'tsukuba', refSow: '04-15',
+      tillerNote: { en: 'Start MD at 70–80% of target panicles (~15–18 tillers/hill)', bn: 'লক্ষ্য শীষের ৭০–৮০% কুশি হলে এমডি শুরু করুন' } },
+    { id: 'hitomebore', group: 'japan', season: 'japan', label: 'Hitomebore', name: { en: 'Hitomebore (Japan, ~130d)', bn: 'হিতোমেবোরে (জাপান, ১৩০ দিন)' },
+      duration: 130, headingDas: 93, ripenDays: 37, tpAge: 25, photo: 'weak', refRegion: 'niigata', refSow: '04-20', tillerNote: null },
+    { id: 'hinohikari', group: 'japan', season: 'japan', label: 'Hinohikari', name: { en: 'Hinohikari (Japan, warm, ~145d)', bn: 'হিনোহিকারি (জাপান, ১৪৫ দিন)' },
+      duration: 145, headingDas: 105, ripenDays: 40, tpAge: 25, photo: 'strong', refRegion: 'fukuoka', refSow: '05-15', tillerNote: null },
+    // Custom
+    { id: 'custom', group: 'custom', season: 'all', label: 'Custom', name: { en: 'Custom variety (enter duration)', bn: 'কাস্টম জাত (মেয়াদ নিজে লিখুন)' },
+      duration: 145, headingDas: 117, ripenDays: 28, tpAge: 35, photo: 'none', refRegion: 'gazipur', refSow: '12-01', tillerNote: null }
+];
+
+function parseAgroISO(str) {
+    if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+}
+function diffAgroDays(dA, dB) {
+    return Math.round((Date.UTC(dA.getFullYear(), dA.getMonth(), dA.getDate()) - Date.UTC(dB.getFullYear(), dB.getMonth(), dB.getDate())) / 86400000);
+}
+function agroDayOfYear(d) {
+    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+}
+function calcAgroDaylength(latDeg, doy) {
+    const rad = Math.PI / 180;
+    const theta = 0.2163108 + 2 * Math.atan(0.9671396 * Math.tan(0.00860 * (doy - 186)));
+    const phi = Math.asin(0.39795 * Math.cos(theta));
+    const arg = (Math.sin(0.8333 * rad) + Math.sin(latDeg * rad) * Math.sin(phi)) / (Math.cos(latDeg * rad) * Math.cos(phi));
+    return 24 - (24 / Math.PI) * Math.acos(Math.max(-1, Math.min(1, arg)));
+}
+function agroDailyGDD(tempC) {
+    if (tempC <= AGRO_CONFIG.T_BASE) return 0;
+    if (tempC <= AGRO_CONFIG.T_OPT) return tempC - AGRO_CONFIG.T_BASE;
+    if (tempC >= AGRO_CONFIG.T_CEIL) return 0;
+    return (AGRO_CONFIG.T_OPT - AGRO_CONFIG.T_BASE) * (AGRO_CONFIG.T_CEIL - tempC) / (AGRO_CONFIG.T_CEIL - AGRO_CONFIG.T_OPT);
+}
+function agroMonthlyToDaily(monthlyMeans, dateObj) {
+    const midDays = [15, 45, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+    const doy = agroDayOfYear(dateObj);
+    let i1 = 11, i2 = 0, d1 = -16, d2 = 15;
+    for (let i = 0; i < 12; i++) {
+        if (doy >= midDays[i]) {
+            i1 = i; i2 = (i + 1) % 12;
+            d1 = midDays[i]; d2 = i2 === 0 ? 365 + midDays[0] : midDays[i2];
+        }
+    }
+    const frac = Math.max(0, Math.min(1, (doy - d1) / (d2 - d1)));
+    return monthlyMeans[i1] + (monthlyMeans[i2] - monthlyMeans[i1]) * frac;
+}
+function getAgroOfflineMeans(lat, lng) {
+    let num = new Array(12).fill(0), den = 0;
+    for (const r of AGRO_REGIONS) {
+        const dist2 = Math.pow(lat - r.lat, 2) + Math.pow((lng - r.lng) * 0.5, 2);
+        if (dist2 < 0.001) return r.tMean;
+        const w = 1 / Math.pow(dist2, 1.5);
+        den += w;
+        for (let m = 0; m < 12; m++) num[m] += r.tMean[m] * w;
+    }
+    return num.map(v => v / den);
+}
+function agroPhotoperiodFactor(photoType, daylenHours, progressFrac) {
+    const cfg = AGRO_CONFIG.PHOTO_PARAMS[photoType] || AGRO_CONFIG.PHOTO_PARAMS.none;
+    if (photoType === 'none' || daylenHours <= cfg.pCrit) return 1.0;
+    const rampStart = cfg.bvpFrac - 0.05, rampEnd = cfg.bvpFrac + 0.05;
+    if (progressFrac <= rampStart) return 1.0;
+    const bvpWeight = progressFrac >= rampEnd ? 1.0 : (progressFrac - rampStart) / (rampEnd - rampStart);
+    const excess = Math.min(cfg.span, daylenHours - cfg.pCrit);
+    const rawFactor = Math.max(cfg.minRate, 1.0 - excess * ((1.0 - cfg.minRate) / cfg.span));
+    return 1.0 - bvpWeight * (1.0 - rawFactor);
+}
+
+const agroTargetCache = {};
+function calibrateAgroVarietyTarget(variety) {
+    const cacheKey = `${variety.id}_${variety.headingDas}_${variety.photo}_${variety.refRegion}_${variety.refSow}`;
+    if (agroTargetCache[cacheKey]) return agroTargetCache[cacheKey];
+    const refReg = AGRO_REGIONS.find(r => r.id === variety.refRegion) || AGRO_REGIONS[3];
+    const refSow = parseAgroISO(`2026-${variety.refSow}`);
+    const sim = (candTarget) => {
+        let cumGdd = 0;
+        for (let day = 0; day < variety.headingDas; day++) {
+            const d = addDays(refSow, day);
+            const t = agroMonthlyToDaily(refReg.tMean, d);
+            const dl = calcAgroDaylength(refReg.lat, agroDayOfYear(d));
+            const frac = candTarget > 0 ? Math.min(1.0, cumGdd / candTarget) : (day / variety.headingDas);
+            cumGdd += agroDailyGDD(t) * agroPhotoperiodFactor(variety.photo, dl, frac);
+        }
+        return cumGdd;
+    };
+    let result;
+    if (variety.photo === 'none') {
+        result = sim(0);
+    } else {
+        let lo = 100, hi = 4500;
+        for (let iter = 0; iter < 40; iter++) {
+            const mid = (lo + hi) / 2;
+            if (sim(mid) > mid) lo = mid; else hi = mid;
+        }
+        result = (lo + hi) / 2;
+    }
+    agroTargetCache[cacheKey] = result;
+    return result;
+}
+
+// Persistent lightweight climate cache (0.1° grid, 3-day TTL, max 8 grids)
+const agroClimateMemory = {};
+const agroClimateInflight = {};
+function loadAgroClimateCache(gridKey) {
+    if (agroClimateMemory[gridKey]) return agroClimateMemory[gridKey];
+    try {
+        const raw = localStorage.getItem('f3d_agro_climate_v1');
+        if (!raw) return null;
+        const store = JSON.parse(raw);
+        const entry = store[gridKey];
+        if (entry && entry.fetchedAt && (Date.now() - entry.fetchedAt) < 3 * 86400000) {
+            agroClimateMemory[gridKey] = entry;
+            return entry;
+        }
+    } catch (e) {}
+    return null;
+}
+function saveAgroClimateCache(gridKey, entry) {
+    agroClimateMemory[gridKey] = entry;
+    try {
+        const raw = localStorage.getItem('f3d_agro_climate_v1');
+        const store = raw ? JSON.parse(raw) : {};
+        store[gridKey] = entry;
+        const keys = Object.keys(store).sort((a, b) => (store[b].fetchedAt || 0) - (store[a].fetchedAt || 0));
+        while (keys.length > 8) delete store[keys.pop()];
+        localStorage.setItem('f3d_agro_climate_v1', JSON.stringify(store));
+    } catch (e) {}
+}
+
+function parseFarmerCoords(f) {
+    if (f && f.coordinates && f.coordinates.includes(',')) {
+        const parts = f.coordinates.split(',');
+        const lat = parseFloat(parts[0].trim()), lng = parseFloat(parts[1].trim());
+        if (!isNaN(lat) && !isNaN(lng)) return { lat, lng, isDefault: false };
+    }
+    if (f && f.agro_model && f.agro_model.region_id) {
+        const r = AGRO_REGIONS.find(x => x.id === f.agro_model.region_id);
+        if (r) return { lat: r.lat, lng: r.lng, isDefault: false };
+    }
+    return { lat: 23.99, lng: 90.42, isDefault: true };
+}
+
+async function triggerAgroClimateFetch(f) {
+    if (!f || !f.agro_model || !f.agro_model.enabled) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const { lat, lng } = parseFarmerCoords(f);
+    const gridKey = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+    if (loadAgroClimateCache(gridKey) || agroClimateInflight[gridKey]) return;
+    agroClimateInflight[gridKey] = true;
+    try {
+        const today = new Date();
+        const endHist = addDays(today, -2);
+        const startHist = new Date(today.getFullYear() - 5, 0, 1);
+        const histUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&start_date=${formatDateISO(startHist)}&end_date=${formatDateISO(endHist)}&daily=temperature_2m_mean&timezone=auto`;
+        const fcUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&daily=temperature_2m_max,temperature_2m_min&forecast_days=16&timezone=auto`;
+        const [histRes, fcRes] = await Promise.all([fetch(histUrl), fetch(fcUrl)]);
+        if (!histRes.ok) return;
+        const histData = await histRes.json();
+        const fcData = fcRes.ok ? await fcRes.json() : null;
+        const recentActual = {};
+        const doySum = new Array(367).fill(0), doyCnt = new Array(367).fill(0);
+        const cutoffISO = formatDateISO(addDays(today, -220));
+        if (histData && histData.daily && histData.daily.time) {
+            for (let i = 0; i < histData.daily.time.length; i++) {
+                const iso = histData.daily.time[i], val = histData.daily.temperature_2m_mean[i];
+                if (val == null || isNaN(val)) continue;
+                if (iso >= cutoffISO) recentActual[iso] = +val.toFixed(1);
+                const doy = agroDayOfYear(parseAgroISO(iso));
+                doySum[doy] += val; doyCnt[doy] += 1;
+            }
+        }
+        if (fcData && fcData.daily && fcData.daily.time) {
+            for (let i = 0; i < fcData.daily.time.length; i++) {
+                const tmx = fcData.daily.temperature_2m_max[i], tmn = fcData.daily.temperature_2m_min[i];
+                if (tmx != null && tmn != null) recentActual[fcData.daily.time[i]] = +(((tmx + tmn) / 2).toFixed(1));
+            }
+        }
+        const normalByDoy = new Array(367).fill(null);
+        for (let d = 1; d <= 366; d++) {
+            if (doyCnt[d] > 0) normalByDoy[d] = +(doySum[d] / doyCnt[d]).toFixed(1);
+        }
+        saveAgroClimateCache(gridKey, { source: 'live', recentActual, normalByDoy, fetchedAt: Date.now() });
+        if (farmers[activeIdx] && farmers[activeIdx].id === f.id && f.agro_model && f.agro_model.enabled) {
+            recalculate('all');
+        }
+    } catch (e) {
+        console.warn('Agro climate fetch skipped (offline/unavailable):', e);
+    } finally {
+        delete agroClimateInflight[gridKey];
+    }
+}
+
+function getFarmerAgroVariety(f) {
+    const am = (f && f.agro_model) || {};
+    const season = am.season || 'boro';
+    const base = AGRO_VARIETIES.find(v => v.id === am.variety_id) || AGRO_VARIETIES.find(v => v.season === season) || AGRO_VARIETIES[0];
+    if (base.id !== 'custom') return base;
+    const dur = Math.max(95, Math.min(185, parseInt(am.custom_duration) || 145));
+    const photo = am.custom_photo || 'none';
+    const ripen = season === 'japan' ? 37 : 28;
+    return {
+        ...base,
+        season,
+        duration: dur,
+        headingDas: dur - ripen,
+        ripenDays: ripen,
+        tpAge: season === 'japan' ? 25 : (season === 'aman' ? 28 : 35),
+        photo,
+        refRegion: season === 'japan' ? 'tsukuba' : 'gazipur',
+        refSow: season === 'japan' ? '04-15' : (season === 'aman' ? '07-01' : '12-01')
+    };
+}
+
+function runAgroPhenology(f, sowDate, tpDate, ypDate) {
+    const variety = getFarmerAgroVariety(f);
+    const { lat, lng, isDefault } = parseFarmerCoords(f);
+    const gridKey = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+    const liveClimate = loadAgroClimateCache(gridKey);
+    const offlineMeans = getAgroOfflineMeans(lat, lng);
+    const targetGdd = calibrateAgroVarietyTarget(variety);
+
+    let cumGdd = 0, headingDas = variety.headingDas;
+    let vegTempSum = 0, vegTempCnt = 0, foundHeading = false;
+    for (let day = 0; day <= 210; day++) {
+        const d = addDays(sowDate, day);
+        const iso = formatDateISO(d);
+        let temp;
+        if (liveClimate && liveClimate.recentActual && liveClimate.recentActual[iso] != null) {
+            temp = liveClimate.recentActual[iso];
+        } else if (liveClimate && liveClimate.normalByDoy) {
+            const doy = agroDayOfYear(d);
+            temp = liveClimate.normalByDoy[doy] ?? liveClimate.normalByDoy[Math.min(365, doy)] ?? agroMonthlyToDaily(offlineMeans, d);
+        } else {
+            temp = agroMonthlyToDaily(offlineMeans, d);
+        }
+        const dl = calcAgroDaylength(lat, agroDayOfYear(d));
+        const progress = Math.min(1.0, cumGdd / targetGdd);
+        cumGdd += agroDailyGDD(temp) * agroPhotoperiodFactor(variety.photo, dl, progress);
+        if (!foundHeading) {
+            vegTempSum += temp; vegTempCnt += 1;
+            if (cumGdd >= targetGdd - 1e-6) {
+                headingDas = day + 1;
+                foundHeading = true;
+                break;
+            }
+        }
+    }
+
+    let headingDate = addDays(sowDate, headingDas);
+    let piFloodStart = addDays(headingDate, -AGRO_CONFIG.PI_BEFORE_HD);
+    let ypApplied = false;
+    if (ypDate) {
+        piFloodStart = new Date(ypDate.getFullYear(), ypDate.getMonth(), ypDate.getDate());
+        headingDate = addDays(piFloodStart, AGRO_CONFIG.PI_BEFORE_HD);
+        headingDas = diffAgroDays(headingDate, sowDate);
+        ypApplied = true;
+    }
+
+    const mdDur = (currentMode === 'simple' ? parseInt(f.settings && f.settings.sm_md_dur) : parseInt(f.settings && f.settings.md_dur)) || AGRO_CONFIG.MD_DUR;
+    const floodDur = (currentMode === 'simple' ? parseInt(f.settings && f.settings.sm_flood_dur) : ((parseInt(f.settings && f.settings.pi_off) - parseInt(f.settings && f.settings.f3d_off)))) || (AGRO_CONFIG.PI_BEFORE_HD - AGRO_CONFIG.F3D_BEFORE_HD);
+    const piFloodEnd = addDays(piFloodStart, floodDur);
+    const f3d1Date = new Date(piFloodEnd.getTime());
+    const harvestDate = addDays(headingDate, variety.ripenDays);
+
+    const minDat = variety.duration <= 120 ? 20
+        : (variety.season === 'boro' && variety.duration >= 135 ? AGRO_CONFIG.MD_MIN_DAT_BORO : AGRO_CONFIG.MD_MIN_DAT_SHORT);
+    const rawMdStart = addDays(piFloodStart, -(mdDur + AGRO_CONFIG.MD_BUFFER));
+    const minMdDate = addDays(tpDate, minDat);
+    const latestMdDeadline = addDays(piFloodStart, -(mdDur + AGRO_CONFIG.MD_MIN_GAP_PI));
+
+    let mdStart = rawMdStart;
+    let lowerGuardApplied = false;
+    if (mdStart < minMdDate) { mdStart = minMdDate; lowerGuardApplied = true; }
+    if (mdStart > latestMdDeadline) { mdStart = latestMdDeadline; }
+    const mdEnd = addDays(mdStart, mdDur);
+
+    const matchedRegion = AGRO_REGIONS.find(r => Math.abs(r.lat - lat) < 0.08 && Math.abs(r.lng - lng) < 0.08);
+    return {
+        variety, lat, lng, isDefaultLoc: isDefault, matchedRegion,
+        climateSource: liveClimate ? 'live' : 'offline',
+        sowDate, tpDate, ypDate, ypApplied,
+        headingDas, headingDate, harvestDate,
+        mdStart, mdEnd, latestMdDeadline, minDat, lowerGuardApplied,
+        piFloodStart, piFloodEnd, f3d1Date,
+        shiftVsCatalog: headingDas - variety.headingDas,
+        avgVegTemp: vegTempCnt > 0 ? +(vegTempSum / vegTempCnt).toFixed(1) : 0
+    };
+}
+
+function populateAgroDropdowns() {
+    const seasonSel = document.getElementById('prof_season');
+    const varSel = document.getElementById('prof_variety_preset');
+    const regSel = document.getElementById('prof_region_preset');
+    const f = farmers[activeIdx];
+    const am = (f && f.agro_model) || {};
+    const season = am.season || (seasonSel ? seasonSel.value : 'boro') || 'boro';
+
+    if (seasonSel) {
+        seasonSel.innerHTML =
+            `<option value="boro">${escapeHtml(t('agro_season_boro'))}</option>` +
+            `<option value="aman">${escapeHtml(t('agro_season_aman'))}</option>` +
+            `<option value="japan">${escapeHtml(t('agro_season_japan'))}</option>`;
+        seasonSel.value = season;
+    }
+    if (varSel) {
+        const list = AGRO_VARIETIES.filter(v => v.season === season || v.season === 'all');
+        const groupOrder = ['brri', 'bina', 'hybrid', 'local', 'japan', 'custom'];
+        let html = `<option value="">${escapeHtml(t('agro_preset_none'))}</option>`;
+        groupOrder.forEach(gKey => {
+            const items = list.filter(v => v.group === gKey);
+            if (!items.length) return;
+            const gLabel = (AGRO_VARIETY_GROUPS[gKey] && AGRO_VARIETY_GROUPS[gKey][currentLang]) || gKey;
+            html += `<optgroup label="${escapeHtml(gLabel)}">` +
+                items.map(v => `<option value="${v.id}">${escapeHtml(v.name[currentLang] || v.name.en)}</option>`).join('') +
+                `</optgroup>`;
+        });
+        varSel.innerHTML = html;
+        varSel.value = (am.variety_id && list.some(v => v.id === am.variety_id)) ? am.variety_id : "";
+    }
+    if (regSel) {
+        let rHtml = `<option value="">${escapeHtml(t('agro_region_none'))}</option>`;
+        AGRO_REGIONS.forEach(r => {
+            rHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(1)}°N)</option>`;
+        });
+        regSel.innerHTML = rHtml;
+        regSel.value = am.region_id || "";
+    }
+}
+
+function syncAgroProfileUI(f) {
+    populateAgroDropdowns();
+    const am = (f && f.agro_model) || {};
+    const seasonSel = document.getElementById('prof_season');
+    const varSel = document.getElementById('prof_variety_preset');
+    const regSel = document.getElementById('prof_region_preset');
+    const enabledChk = document.getElementById('prof_agro_enabled');
+    const customBox = document.getElementById('prof_custom_agro_box');
+    const customDur = document.getElementById('prof_custom_dur');
+    const customPhoto = document.getElementById('prof_custom_photo');
+
+    if (seasonSel) seasonSel.value = am.season || 'boro';
+    populateAgroDropdowns();
+    if (varSel) varSel.value = am.variety_id || "";
+    if (regSel) regSel.value = am.region_id || "";
+    if (enabledChk) enabledChk.checked = !!am.enabled;
+    if (customDur) customDur.value = am.custom_duration || 145;
+    if (customPhoto) customPhoto.value = am.custom_photo || 'none';
+    if (customBox) customBox.style.display = (am.variety_id === 'custom') ? 'flex' : 'none';
+}
+
+function ensureFarmerAgroModel(f) {
+    if (!f.agro_model) {
+        f.agro_model = { enabled: false, season: 'boro', variety_id: '', region_id: '', custom_duration: 145, custom_photo: 'none' };
+    }
+    return f.agro_model;
+}
+
+function onAgroSeasonChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    am.season = document.getElementById('prof_season').value;
+    const valid = AGRO_VARIETIES.some(v => (v.season === am.season || v.season === 'all') && v.id === am.variety_id);
+    if (!valid) {
+        const first = AGRO_VARIETIES.find(v => v.season === am.season);
+        am.variety_id = am.enabled && first ? first.id : '';
+        if (am.enabled && first) {
+            f.variety = first.label;
+            document.getElementById('prof_variety').value = first.label;
+        }
+    }
+    syncAgroProfileUI(f);
+    saveToLocal();
+    recalculate('all');
+}
+
+function onAgroVarietyPresetChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    const vid = document.getElementById('prof_variety_preset').value;
+    am.variety_id = vid;
+    if (vid) {
+        am.enabled = true;
+        const vObj = AGRO_VARIETIES.find(v => v.id === vid);
+        if (vObj && vid !== 'custom') {
+            f.variety = vObj.label;
+            document.getElementById('prof_variety').value = vObj.label;
+        }
+    } else {
+        am.enabled = false;
+    }
+    syncAgroProfileUI(f);
+    saveToLocal();
+    if (am.enabled) triggerAgroClimateFetch(f);
+    recalculate('all');
+}
+
+function onAgroCustomChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    am.custom_duration = parseInt(document.getElementById('prof_custom_dur').value) || 145;
+    am.custom_photo = document.getElementById('prof_custom_photo').value || 'none';
+    saveToLocal();
+    recalculate('all');
+}
+
+function onAgroRegionPresetChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    const rid = document.getElementById('prof_region_preset').value;
+    am.region_id = rid;
+    const reg = AGRO_REGIONS.find(r => r.id === rid);
+    if (reg) {
+        const coords = `${reg.lat.toFixed(4)}, ${reg.lng.toFixed(4)}`;
+        f.coordinates = coords;
+        document.getElementById('prof_coords').value = coords;
+        if (typeof fetchWeather === 'function') fetchWeather(coords);
+    }
+    saveToLocal();
+    if (am.enabled) triggerAgroClimateFetch(f);
+    recalculate('all');
+}
+
+function onAgroToggleChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    am.enabled = document.getElementById('prof_agro_enabled').checked;
+    if (am.enabled && !am.variety_id) {
+        const first = AGRO_VARIETIES.find(v => v.season === (am.season || 'boro'));
+        if (first) {
+            am.variety_id = first.id;
+            if (!f.variety) {
+                f.variety = first.label;
+                document.getElementById('prof_variety').value = first.label;
+            }
+        }
+    }
+    syncAgroProfileUI(f);
+    saveToLocal();
+    if (am.enabled) triggerAgroClimateFetch(f);
+    recalculate('all');
+}
+
+function renderAgroPanel() {
+    const panel = document.getElementById('agro-panel');
+    const f = farmers[activeIdx];
+    if (!panel) return;
+    if (!f || !f.agro_model || !f.agro_model.enabled || !window.__lastAgroResult) {
+        panel.innerHTML = "";
+        return;
+    }
+    const res = window.__lastAgroResult;
+    const vName = res.variety.name[currentLang] || res.variety.name.en;
+    const locName = res.matchedRegion
+        ? (res.matchedRegion.name[currentLang] || res.matchedRegion.name.en)
+        : `${res.lat.toFixed(2)}°N, ${res.lng.toFixed(2)}°E`;
+    const srcCls = res.climateSource === 'live' ? 'live' : '';
+    const srcLbl = res.climateSource === 'live' ? t('agro_src_live') : t('agro_src_offline');
+    const shiftSign = res.shiftVsCatalog > 0 ? '+' : '';
+    const shiftStr = `${res.headingDas} DAS (${shiftSign}${res.shiftVsCatalog}d)`;
+
+    let reason = '';
+    if (res.ypApplied) {
+        reason = t('agro_reason_yp').replace('{yp}', formatDateISO(res.ypDate));
+    } else if (res.shiftVsCatalog >= 2) {
+        reason = t('agro_reason_cool').replace('{avgT}', res.avgVegTemp).replace('{shift}', Math.abs(res.shiftVsCatalog));
+    } else if (res.shiftVsCatalog <= -2) {
+        reason = t('agro_reason_warm').replace('{avgT}', res.avgVegTemp).replace('{shift}', Math.abs(res.shiftVsCatalog));
+    } else {
+        reason = t('agro_reason_same').replace('{avgT}', res.avgVegTemp);
+    }
+    if (!res.ypApplied && res.variety.photo !== 'none') {
+        reason += t('agro_reason_photo').replace('{lat}', res.lat.toFixed(1));
+    }
+    if (res.isDefaultLoc) {
+        reason += t('agro_default_loc_note');
+    }
+
+    const mdDat = diffAgroDays(res.mdStart, res.tpDate);
+    const dlDat = diffAgroDays(res.latestMdDeadline, res.tpDate);
+    const tillerText = (res.variety.tillerNote && (res.variety.tillerNote[currentLang] || res.variety.tillerNote.en)) || t('agro_step2_default');
+    const guardHtml = res.lowerGuardApplied
+        ? `<div class="mt-1 text-primary" style="font-size:0.69rem;">${escapeHtml(t('agro_guard_low').replace('{minDat}', res.minDat))}</div>`
+        : '';
+
+    panel.innerHTML = `<div class="agro-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+            <div class="fw-bold" style="font-size:0.83rem; color:var(--text-primary);">
+                🌾 ${escapeHtml(vName)} × ${escapeHtml(locName)}
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+                <span class="agro-source-badge ${srcCls}">${escapeHtml(srcLbl)}</span>
+                <span class="agro-source-badge">${escapeHtml(t('heading'))}: ${escapeHtml(shiftStr)}</span>
+            </div>
+        </div>
+        <div class="agro-reason-strip">${escapeHtml(reason)}</div>
+        <div class="agro-md-guide">
+            <div class="fw-bold" style="font-size:0.78rem; color:#713f12;">${escapeHtml(t('agro_md_guide_title'))}</div>
+            <div class="agro-md-steps">
+                <div class="agro-step-box">
+                    <div class="fw-bold mb-1">${escapeHtml(t('agro_step1_title'))}</div>
+                    <div>${t('agro_step1_body').replace('{date}', escapeHtml(formatDateISO(res.mdStart))).replace('{dat}', mdDat)}</div>
+                    ${guardHtml}
+                </div>
+                <div class="agro-step-box">
+                    <div class="fw-bold mb-1">${escapeHtml(t('agro_step2_title'))}</div>
+                    <div>${escapeHtml(tillerText)}</div>
+                </div>
+                <div class="agro-step-box">
+                    <div class="fw-bold mb-1 agro-deadline-text">${escapeHtml(t('agro_step3_title'))}</div>
+                    <div>${t('agro_step3_body').replace('{date}', escapeHtml(formatDateISO(res.latestMdDeadline))).replace('{dat}', dlDat)}</div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
 function refreshViews() {
     if(!farmers[activeIdx]) return;
     const f = farmers[activeIdx];
@@ -2651,6 +3438,7 @@ function refreshViews() {
     });
     if(calendar) { calendar.removeAllEvents(); calendar.addEventSource(events); }
     renderBehaviorPanel();
+    renderAgroPanel();
     renderPercolationPanel();
     const slideMarkers = document.getElementById('slide_markers');
     slideMarkers.innerHTML = '';
