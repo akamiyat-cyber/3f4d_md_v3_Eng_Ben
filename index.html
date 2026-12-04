@@ -2388,7 +2388,7 @@ function openGoogleMaps() {
 
 function getBengaliDate(gregorianDateStr, forceBengali = false) {
     if(!gregorianDateStr) return "";
-    const date = new Date(gregorianDateStr);
+    const date = (typeof parseAgroISO === 'function' ? parseAgroISO(gregorianDateStr) : null) || new Date(gregorianDateStr);
     
     let daysInMonth = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 30];
     
@@ -2405,7 +2405,7 @@ function getBengaliDate(gregorianDateStr, forceBengali = false) {
     }
     
     const diffTime = date - startOfBoishakh;
-    let dayOfYear = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    let dayOfYear = Math.round(diffTime / (1000 * 60 * 60 * 24));
     
     let currentMonth = 0;
     while(dayOfYear >= daysInMonth[currentMonth] && currentMonth < 11) {
@@ -2419,7 +2419,7 @@ function getBengaliDate(gregorianDateStr, forceBengali = false) {
 
     if (currentLang === 'bn' || forceBengali) {
         const benMonth = bengaliMonthsBn[currentMonth];
-        const benDayStr = benDay.toString().replace(/\d/g, d => "০১২৩৪৫৬７８৯"[d]);
+        const benDayStr = benDay.toString().replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
         return `${benDayStr} ${benMonth}`;
     } else {
         const benMonth = bengaliMonthsEn[currentMonth];
@@ -2482,28 +2482,32 @@ function recalculate(triggerId) {
             }
         } 
     };
+    const toDate = s => (typeof parseAgroISO === 'function' ? parseAgroISO(s) : null) || new Date(s);
     const agroActive = (currentMode === 'variety_location' && typeof runAgroPhenology === 'function');
     const agroTpAge = agroActive ? (getFarmerAgroVariety(f).tpAge || 35) : 35;
     window.__lastAgroResult = null;
-    if (!document.getElementById('date_sowing').value) {
+    const tpInitVal = document.getElementById('date_tp').value;
+    if (tpInitVal && !f.manualKeys.includes('sowing') && (triggerId === 'tp' || f.manualKeys.includes('tp'))) {
+        setV('sowing', addDays(toDate(tpInitVal), -agroTpAge));
+    } else if (!document.getElementById('date_sowing').value) {
         if (document.getElementById('date_heading').value) {
             let hdDas = isSimple ? f.settings.sm_hd_das : f.settings.hd_das;
-            setV('sowing', addDays(new Date(document.getElementById('date_heading').value), -parseInt(hdDas)));
+            setV('sowing', addDays(toDate(document.getElementById('date_heading').value), -parseInt(hdDas)));
         }
-        else if (document.getElementById('date_tp').value) setV('sowing', addDays(new Date(document.getElementById('date_tp').value), -agroTpAge));
+        else if (tpInitVal) setV('sowing', addDays(toDate(tpInitVal), -agroTpAge));
         else if (document.getElementById('date_md_start').value) {
             let mdOff = isSimple ? f.settings.sm_md_start_off : f.settings.md_start_off;
-            setV('sowing', addDays(new Date(document.getElementById('date_md_start').value), -parseInt(mdOff)));
+            setV('sowing', addDays(toDate(document.getElementById('date_md_start').value), -parseInt(mdOff)));
         }
     }
     const sowingStr = document.getElementById('date_sowing').value;
-    const sowing = sowingStr ? new Date(sowingStr) : null;
+    const sowing = sowingStr ? toDate(sowingStr) : null;
     if (sowing) {
         setV('tp', addDays(sowing, agroTpAge));
     }
     
     const tpStr = document.getElementById('date_tp').value;
-    const actualTp = tpStr ? new Date(tpStr) : null;
+    const actualTp = tpStr ? toDate(tpStr) : null;
     let agroRes = null;
 
     if (agroActive && sowingStr && tpStr) {
@@ -2521,7 +2525,7 @@ function recalculate(triggerId) {
         
         if (isSimple) {
             if (f.use_yp && document.getElementById('date_yp').value) {
-                setV('pi_flood_start', new Date(document.getElementById('date_yp').value));
+                setV('pi_flood_start', toDate(document.getElementById('date_yp').value));
             } else {
                 if (f.settings.sm_flood_basis === 'sowing' && sowing) {
                     setV('pi_flood_start', addDays(sowing, parseInt(f.settings.sm_flood_start_off)));
@@ -2531,16 +2535,17 @@ function recalculate(triggerId) {
             }
         }
     }
-    if (isSimple && !f.settings.sm_enable_pitan) {
+    const useSimplePitan = (isSimple || agroActive);
+    if (useSimplePitan && !f.settings.sm_enable_pitan) {
         setV('p_start', "");
         setV('p_end', "");
-    } else if (isSimple && f.settings.sm_enable_pitan) {
+    } else if (useSimplePitan && f.settings.sm_enable_pitan) {
         const smPStart = f.settings.sm_p_start_date;
         if (smPStart) {
             document.getElementById('date_p_start').value = smPStart;
             f.dates['p_start'] = smPStart;
             let pDur = f.settings.sm_p_dur || 3;
-            const endD = formatDateISO(addDays(new Date(smPStart + "T00:00:00"), parseInt(pDur)));
+            const endD = formatDateISO(addDays(toDate(smPStart), parseInt(pDur)));
             document.getElementById('date_p_end').value = endD;
             f.dates['p_end'] = endD;
         } else {
@@ -2549,55 +2554,58 @@ function recalculate(triggerId) {
             document.getElementById('date_p_end').value = "";
             f.dates['p_end'] = "";
         }
-    } else if (tpStr && !isSimple) {
+    } else if (tpStr && !useSimplePitan) {
         let pStartOff = f.settings.p_start_off;
-        setV('p_start', addDays(new Date(tpStr), parseInt(pStartOff)));
+        setV('p_start', addDays(toDate(tpStr), parseInt(pStartOff)));
         const pStartStr = document.getElementById('date_p_start').value;
         let pDur = f.settings.p_dur;
-        if(pStartStr) setV('p_end', addDays(new Date(pStartStr), parseInt(pDur)));
+        if(pStartStr) setV('p_end', addDays(toDate(pStartStr), parseInt(pDur)));
     }
     const mdStartStr = document.getElementById('date_md_start').value;
     if (mdStartStr) {
-        const mdStart = new Date(mdStartStr);
+        const mdStart = toDate(mdStartStr);
         let mdDur = isSimple ? f.settings.sm_md_dur : f.settings.md_dur;
         setV('md_end', addDays(mdStart, parseInt(mdDur)));
         setV('pi_check_start', addDays(mdStart, f.settings.pi_check_off || 6));
     }
     const hdStr = document.getElementById('date_heading').value;
     if (hdStr) {
-        const hd = new Date(hdStr);
+        const hd = toDate(hdStr);
         if (agroRes) {
+            if (f.manualKeys.includes('heading') && !agroRes.ypApplied) {
+                setV('pi_flood_start', addDays(hd, -AGRO_CONFIG.PI_BEFORE_HD));
+            }
             const piStartStr = document.getElementById('date_pi_flood_start').value;
             const floodDur = isSimple ? (parseInt(f.settings.sm_flood_dur) || 4) : ((parseInt(f.settings.pi_off) - parseInt(f.settings.f3d_off)) || 4);
-            if(piStartStr) setV('pi_flood_end', addDays(new Date(piStartStr), floodDur));
+            if(piStartStr) setV('pi_flood_end', addDays(toDate(piStartStr), floodDur));
         } else if (!isSimple) {
             const piOff = parseInt(f.settings.pi_off);
             const f3dOff = parseInt(f.settings.f3d_off);
-            if (f.use_yp && document.getElementById('date_yp').value) setV('pi_flood_start', new Date(document.getElementById('date_yp').value));
+            if (f.use_yp && document.getElementById('date_yp').value) setV('pi_flood_start', toDate(document.getElementById('date_yp').value));
             else setV('pi_flood_start', addDays(hd, -piOff));
             
             const piStartStr = document.getElementById('date_pi_flood_start').value;
-            if(piStartStr) setV('pi_flood_end', addDays(new Date(piStartStr), (piOff - f3dOff)));
+            if(piStartStr) setV('pi_flood_end', addDays(toDate(piStartStr), (piOff - f3dOff)));
         } else {
             const piStartStr = document.getElementById('date_pi_flood_start').value;
-            if(piStartStr) setV('pi_flood_end', addDays(new Date(piStartStr), parseInt(f.settings.sm_flood_dur)));
+            if(piStartStr) setV('pi_flood_end', addDays(toDate(piStartStr), parseInt(f.settings.sm_flood_dur)));
         }
         
         const piEndStr = document.getElementById('date_pi_flood_end').value;
-        if (piEndStr) setV('f3d1', new Date(piEndStr));
+        if (piEndStr) setV('f3d1', toDate(piEndStr));
         else if (!isSimple) setV('f3d1', addDays(hd, -parseInt(f.settings.f3d_off)));
         
         for(let i=2; i<=6; i++) {
             const prevStr = document.getElementById(`date_f3d${i-1}`).value;
-            if(prevStr) setV(`f3d${i}`, addDays(new Date(prevStr), 7));
+            if(prevStr) setV(`f3d${i}`, addDays(toDate(prevStr), 7));
         }
         const f3d6Str = document.getElementById('date_f3d6').value;
         if(f3d6Str) {
-            setV('f3d_end', addDays(new Date(f3d6Str), 7));
+            setV('f3d_end', addDays(toDate(f3d6Str), 7));
             const f3dEndStr = document.getElementById('date_f3d_end').value;
-            if(f3dEndStr) setV('last_irr', addDays(new Date(f3dEndStr), 1));
+            if(f3dEndStr) setV('last_irr', addDays(toDate(f3dEndStr), 1));
         }
-        setV('harvest', agroRes ? agroRes.harvestDate : addDays(hd, f.settings.hv_off));
+        setV('harvest', agroRes ? addDays(hd, agroRes.variety.ripenDays) : addDays(hd, f.settings.hv_off));
     }
     const sVal = document.getElementById('date_sowing').value;
     const tVal = document.getElementById('date_tp').value;
@@ -3324,44 +3332,47 @@ function runAgroPhenology(f, sowDate, tpDate, ypDate) {
     const offlineMeans = getAgroOfflineMeans(lat, lng);
     const targetGdd = calibrateAgroVarietyTarget(variety);
 
-    let cumGdd = 0, headingDas = variety.headingDas;
-    let vegTempSum = 0, vegTempCnt = 0, foundHeading = false;
-    const series = [];
-    for (let day = 0; day <= 210; day++) {
-        const d = addDays(sowDate, day);
-        const iso = formatDateISO(d);
-        let temp;
+    const getDayTemp = (d, iso) => {
         if (liveClimate && liveClimate.recentActual && liveClimate.recentActual[iso] != null) {
-            temp = liveClimate.recentActual[iso];
-        } else if (liveClimate && liveClimate.normalByDoy) {
-            const doy = agroDayOfYear(d);
-            temp = liveClimate.normalByDoy[doy] ?? liveClimate.normalByDoy[Math.min(365, doy)] ?? agroMonthlyToDaily(offlineMeans, d);
-        } else {
-            temp = agroMonthlyToDaily(offlineMeans, d);
+            return liveClimate.recentActual[iso];
         }
+        if (liveClimate && liveClimate.normalByDoy) {
+            const doy = agroDayOfYear(d);
+            return liveClimate.normalByDoy[doy] ?? liveClimate.normalByDoy[Math.min(365, doy)] ?? agroMonthlyToDaily(offlineMeans, d);
+        }
+        return agroMonthlyToDaily(offlineMeans, d);
+    };
+
+    // Anchor effective thermal-time start to tpDate - variety.tpAge so that changing
+    // Transplanting always shifts Heading, PI, MD, 3F4D, and Harvest (and equals sowDate
+    // identically when Transplanting is at the standard seedling age).
+    const effSowDate = addDays(tpDate, -(variety.tpAge || 35));
+    let cumGdd = 0, simHeadingDas = variety.headingDas;
+    let vegTempSum = 0, vegTempCnt = 0;
+    for (let day = 0; day <= 210; day++) {
+        const d = addDays(effSowDate, day);
+        const iso = formatDateISO(d);
+        const temp = getDayTemp(d, iso);
         const dl = calcAgroDaylength(lat, agroDayOfYear(d));
         const progress = Math.min(1.0, cumGdd / targetGdd);
         cumGdd += agroDailyGDD(temp) * agroPhotoperiodFactor(variety.photo, dl, progress);
-        if (!foundHeading) {
-            vegTempSum += temp; vegTempCnt += 1;
-            if (cumGdd >= targetGdd - 1e-6) {
-                headingDas = day + 1;
-                foundHeading = true;
-            }
+        vegTempSum += temp; vegTempCnt += 1;
+        if (cumGdd >= targetGdd - 1e-6) {
+            simHeadingDas = day + 1;
+            break;
         }
-        series.push({ day, date: iso, temp: +temp.toFixed(1), daylen: +dl.toFixed(2) });
-        if (foundHeading && day >= headingDas + variety.ripenDays + 4) break;
     }
 
-    let headingDate = addDays(sowDate, headingDas);
+    let headingDate = addDays(effSowDate, simHeadingDas);
     let piFloodStart = addDays(headingDate, -AGRO_CONFIG.PI_BEFORE_HD);
     let ypApplied = false;
     if (ypDate) {
         piFloodStart = new Date(ypDate.getFullYear(), ypDate.getMonth(), ypDate.getDate());
         headingDate = addDays(piFloodStart, AGRO_CONFIG.PI_BEFORE_HD);
-        headingDas = diffAgroDays(headingDate, sowDate);
         ypApplied = true;
     }
+    const headingDas = diffAgroDays(headingDate, sowDate);
+    const effHeadingDas = diffAgroDays(headingDate, effSowDate);
 
     const mdDur = (currentMode === 'simple' ? parseInt(f.settings && f.settings.sm_md_dur) : parseInt(f.settings && f.settings.md_dur)) || AGRO_CONFIG.MD_DUR;
     const floodDur = (currentMode === 'simple' ? parseInt(f.settings && f.settings.sm_flood_dur) : ((parseInt(f.settings && f.settings.pi_off) - parseInt(f.settings && f.settings.f3d_off)))) || (AGRO_CONFIG.PI_BEFORE_HD - AGRO_CONFIG.F3D_BEFORE_HD);
@@ -3381,6 +3392,20 @@ function runAgroPhenology(f, sowDate, tpDate, ypDate) {
     if (mdStart > latestMdDeadline) { mdStart = latestMdDeadline; }
     const mdEnd = addDays(mdStart, mdDur);
 
+    // Build climate chart series cleanly across the entire finalized season so all stage markers appear
+    let chartStart = sowDate < effSowDate ? sowDate : effSowDate;
+    if (mdStart < chartStart) chartStart = mdStart;
+    const chartEnd = addDays(harvestDate, 4);
+    const totalChartDays = Math.min(260, Math.max(10, diffAgroDays(chartEnd, chartStart)));
+    const series = [];
+    for (let day = 0; day <= totalChartDays; day++) {
+        const d = addDays(chartStart, day);
+        const iso = formatDateISO(d);
+        const temp = getDayTemp(d, iso);
+        const dl = calcAgroDaylength(lat, agroDayOfYear(d));
+        series.push({ day, date: iso, temp: +temp.toFixed(1), daylen: +dl.toFixed(2) });
+    }
+
     // Fixed-day baseline (Current App default: HD=120, MD=80, PI=HD-25, 3F4D1=HD-21, HV=HD+28)
     const fixedHd = addDays(tpDate, 120 - 35);
     const fixedMdStart = addDays(tpDate, 80 - 35);
@@ -3394,11 +3419,11 @@ function runAgroPhenology(f, sowDate, tpDate, ypDate) {
     return {
         variety, lat, lng, isDefaultLoc: isDefault, matchedRegion,
         climateSource: liveClimate ? 'live' : 'offline',
-        sowDate, tpDate, ypDate, ypApplied,
+        sowDate, effSowDate, tpDate, ypDate, ypApplied,
         headingDas, headingDate, harvestDate,
         mdStart, mdEnd, latestMdDeadline, minDat, lowerGuardApplied,
         piFloodStart, piFloodEnd, f3d1Date,
-        shiftVsCatalog: headingDas - variety.headingDas,
+        shiftVsCatalog: effHeadingDas - variety.headingDas,
         avgVegTemp: vegTempCnt > 0 ? +(vegTempSum / vegTempCnt).toFixed(1) : 0,
         fixed: {
             mdStart: fixedMdStart, mdEnd: fixedMdEnd, piStart: fixedPiStart,
@@ -4071,8 +4096,13 @@ function openPhotoModal(date) {
 function updateFromManual(id) {
     const f = farmers[activeIdx];
     const el = document.getElementById('date_'+id);
-    if (!f.manualKeys.includes(id)) f.manualKeys.push(id);
-    f.dates[id] = el.value;
+    if (!el.value && id !== 'sowing' && id !== 'tp' && id !== 'yp') {
+        f.manualKeys = f.manualKeys.filter(k => k !== id);
+        f.dates[id] = "";
+    } else {
+        if (!f.manualKeys.includes(id)) f.manualKeys.push(id);
+        f.dates[id] = el.value;
+    }
 
     if (id === 'sowing' && el.value && !(f.completed && f.completed.includes('tp'))) {
         f.manualKeys = f.manualKeys.filter(k => k !== 'tp');
@@ -4487,6 +4517,7 @@ function resetToDefault() {
         farmers[activeIdx].dates = {}; 
         farmers[activeIdx].manualKeys = []; 
         farmers[activeIdx].completed = []; 
+        farmers[activeIdx].use_yp = false;
         delete farmers[activeIdx].percolation_check;
         saveToLocal(); 
         loadActiveFarmer(); 
