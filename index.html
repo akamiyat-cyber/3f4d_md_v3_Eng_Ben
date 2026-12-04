@@ -711,8 +711,8 @@
 
             <select id="mode-selector" class="form-select form-select-sm toolbar-select" onchange="changeMode(this.value)">
                 <option value="simple" id="opt_mode_simple">Simple</option>
-                <option value="professional" id="opt_mode_prof">Professional</option>
                 <option value="variety_location" id="opt_mode_varloc">Variety × Location</option>
+                <option value="professional" id="opt_mode_prof">Professional</option>
             </select>
             <select id="lang-selector" class="form-select form-select-sm toolbar-select" onchange="changeLanguage(this.value)">
                 <option value="en">English</option>
@@ -810,8 +810,8 @@
     <div class="row">
         <div class="col-md-4 config-panel" id="tour-step-1">
             <div class="card">
-                <div class="card-header collapsed" data-bs-toggle="collapse" data-bs-target="#collapseProfile" id="hdr-profile">0. Field Profile</div>
-                <div id="collapseProfile" class="collapse">
+                <div class="card-header" data-bs-toggle="collapse" data-bs-target="#collapseProfile" aria-expanded="true" id="hdr-profile">0. Field Profile</div>
+                <div id="collapseProfile" class="collapse show">
                     <div class="card-body row g-2">
                         <div class="col-12">
                             <label class="small fw-bold lbl-name">Farmer Name</label>
@@ -1997,6 +1997,21 @@ function changeMode(mode) {
     const profCoordsGroup = document.getElementById('prof-coords-group');
     if (profVarietyGroup) profVarietyGroup.style.display = (mode === 'variety_location') ? 'none' : '';
     if (profCoordsGroup) profCoordsGroup.style.display = (mode === 'variety_location') ? 'none' : '';
+
+    // Keep 0. Field Profile expanded by default in Simple mode, collapsed by default in other modes
+    const collapseProfile = document.getElementById('collapseProfile');
+    const hdrProfile = document.getElementById('hdr-profile');
+    if (collapseProfile && hdrProfile) {
+        if (mode === 'simple') {
+            collapseProfile.classList.add('show');
+            hdrProfile.classList.remove('collapsed');
+            if (typeof hdrProfile.setAttribute === 'function') hdrProfile.setAttribute('aria-expanded', 'true');
+        } else {
+            collapseProfile.classList.remove('show');
+            hdrProfile.classList.add('collapsed');
+            if (typeof hdrProfile.setAttribute === 'function') hdrProfile.setAttribute('aria-expanded', 'false');
+        }
+    }
     
     document.querySelectorAll('.prof-only').forEach(el => {
         el.style.display = (mode === 'professional') ? '' : 'none';
