@@ -1423,13 +1423,14 @@
                 <!-- Step 4 -->
                 <h6 class="fw-bold text-primary mb-1">4. Variety Target Calibration &amp; Heading Prediction / 目標積算温度の逆算と出穂日予測</h6>
                 <p class="mb-1">
-                    Each variety's catalog growth duration <code>D<sub>dur</sub></code> [BRRI / BINA catalogs] gives its reference days to heading <code>D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub></code> (ripening <code>D<sub>ripen</sub></code>: 28–30 d in Bangladesh, 37–40 d in Japan). The model first solves for the variety's thermal requirement <code>G<sub>target</sub></code> at its reference site and sowing date (e.g., Gazipur, Dec 1 for Boro; Jul 1 for T. Aman; via 40-step bisection for photoperiod-sensitive varieties), then accumulates daily progress from the farmer's actual sowing date <code>D<sub>sow</sub></code>:<br>
-                    <span class="text-muted">各品種の標準生育日数 D<sub>dur</sub> から基準出穂日数 D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub> を求め、基準地・基準播種日でちょうど D<sub>HD,ref</sub> 日目に出穂する目標有効積算温度 G<sub>target</sub> を自動逆算します（感光性品種は二分探索で不動点を算出）。次に実圃場の播種日 D<sub>sow</sub> から日次積算し、初めて G<sub>target</sub> に達した日を出穂日とします。</span>
+                    Each variety's catalog growth duration <code>D<sub>dur</sub></code> [BRRI / BINA catalogs] gives its reference days to heading <code>D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub></code> (ripening <code>D<sub>ripen</sub></code>: 28–30 d in Bangladesh, 37–40 d in Japan). The model first solves for the variety's thermal requirement <code>G<sub>target</sub></code> at its reference site using <strong>Open-Meteo ERA5 2020–2025 reference normals</strong> (eliminating climate data-source bias between offline and live Open-Meteo runs; 40-step bisection for photoperiod-sensitive varieties). When both Sowing and Transplanting are entered and actual seedling age deviates from standard <code>tpAge</code> (e.g., 45-day aged Boro seedlings vs. 35 d standard), the effective thermal-time start <code>D<sub>sow,eff</sub></code> adjusts by a partial transplanting-shock factor <code>α = 0.5</code> (validated on 2025–2026 Bangladesh Boro fields):<br>
+                    <span class="text-muted">各品種の標準生育日数 D<sub>dur</sub> から基準出穂日数 D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub> を求め、基準地の <strong>Open-Meteo ERA5 2020–2025 平年値</strong>を用いて目標有効積算温度 G<sub>target</sub> を自動逆算します（オフライン内蔵値とオンライン Open-Meteo 間の基準ズレを解消）。また、播種日と移植日の両方が入力され育苗日数が標準（例：35日）と異なる場合、老苗による活着遅れを考慮した部分係数 <code>α = 0.5</code> で有効起算日 D<sub>sow,eff</sub> を補正したうえで日次積算を行います。</span>
                 </p>
                 <div class="bg-light border rounded p-2 mb-3 font-monospace" style="font-size: 0.78rem; line-height: 1.6;">
-                    G<sub>target</sub> = ∑<sub>d=0..D<sub>HD,ref</sub>−1</sub> GDD(T<sub>ref,d</sub>) × f<sub>P</sub>(L<sub>ref,d</sub>, G<sub>d</sub> / G<sub>target</sub>) &nbsp;&nbsp;(Calibration at reference site / 基準地で逆算)<br>
-                    G<sub>d+1</sub> = G<sub>d</sub> + GDD(T<sub>d</sub>) × f<sub>P</sub>(L<sub>d</sub>, min(1.0, G<sub>d</sub> / G<sub>target</sub>)) &nbsp;&nbsp;(Daily simulation / 実圃場の日次積算)<br>
-                    HeadingDate = D<sub>sow</sub> + D<sub>HD</sub> &nbsp;&nbsp;where D<sub>HD</sub> = min{ d + 1 : G<sub>d+1</sub> ≥ G<sub>target</sub> }
+                    G<sub>target</sub> = ∑<sub>d=0..D<sub>HD,ref</sub>−1</sub> GDD(T<sub>ref,d</sub>) × f<sub>P</sub>(L<sub>ref,d</sub>, G<sub>d</sub> / G<sub>target</sub>) &nbsp;&nbsp;(Calibration on Open-Meteo 2020–2025 normal / 基準地で逆算)<br>
+                    D<sub>sow,eff</sub> = D<sub>sow</sub> + round( 0.5 × ( (D<sub>tp</sub> − D<sub>sow</sub>) − tpAge ) ) &nbsp;&nbsp;(Seedling-age adjustment / 苗齢・移植遅れ補正)<br>
+                    G<sub>d+1</sub> = G<sub>d</sub> + GDD(T<sub>d</sub>) × f<sub>P</sub>(L<sub>d</sub>, min(1.0, G<sub>d</sub> / G<sub>target</sub>)) &nbsp;&nbsp;(Daily simulation from D<sub>sow,eff</sub> / 日次積算)<br>
+                    HeadingDate = D<sub>sow,eff</sub> + D<sub>HD,eff</sub> &nbsp;&nbsp;where D<sub>HD,eff</sub> = min{ d + 1 : G<sub>d+1</sub> ≥ G<sub>target</sub> }
                 </div>
 
                 <!-- Step 5 -->
@@ -2980,6 +2981,7 @@ const AGRO_CONFIG = {
     MD_MIN_GAP_PI: 3,
     MD_MIN_DAT_BORO: 35,
     MD_MIN_DAT_SHORT: 30,
+    TP_DELAY_FACTOR: 0.5,
     PHOTO_PARAMS: {
         none:   { pCrit: 24.0, span: 1.5, minRate: 1.0,  bvpFrac: 1.0  },
         weak:   { pCrit: 12.6, span: 1.8, minRate: 0.55, bvpFrac: 0.35 },
@@ -2987,25 +2989,27 @@ const AGRO_CONFIG = {
     }
 };
 
+// Built-in monthly normals aligned to Open-Meteo ERA5 2020-2025 (6-year mean)
+// so offline and online Open-Meteo predictions share the same climatological baseline.
 const AGRO_REGIONS = [
     { id: 'rangpur',    group: 'bd', lat: 25.74, lng: 89.25, name: { en: 'Rangpur (North BD)', bn: 'রংপুর (উত্তর)' },
-      tMean: [16.8, 20.0, 24.5, 27.5, 28.4, 29.0, 29.1, 29.3, 28.7, 26.8, 22.8, 18.6] },
+      tMean: [16.3, 18.7, 23.7, 26.6, 26.9, 27.8, 28.6, 28.2, 27.9, 26.1, 22.2, 18.4] },
     { id: 'mymensingh', group: 'bd', lat: 24.75, lng: 90.41, name: { en: 'Mymensingh', bn: 'ময়মনসিংহ' },
-      tMean: [18.2, 21.1, 25.3, 27.9, 28.6, 28.8, 28.8, 28.9, 28.6, 27.1, 23.5, 19.6] },
+      tMean: [17.3, 19.6, 24.1, 27.3, 27.4, 27.8, 28.4, 28.1, 28.1, 26.5, 22.7, 18.9] },
     { id: 'rajshahi',   group: 'bd', lat: 24.37, lng: 88.60, name: { en: 'Rajshahi (NW BD)', bn: 'রাজশাহী (উত্তর-পশ্চিম)' },
-      tMean: [17.6, 20.8, 25.9, 29.5, 30.0, 29.8, 29.1, 29.2, 28.9, 27.3, 23.2, 19.0] },
+      tMean: [17.1, 20.0, 25.3, 29.3, 28.8, 29.5, 28.9, 28.5, 28.5, 27.2, 23.0, 19.0] },
     { id: 'gazipur',    group: 'bd', lat: 23.99, lng: 90.42, name: { en: 'Gazipur / Dhaka', bn: 'গাজীপুর / ঢাকা' },
-      tMean: [18.8, 21.9, 26.2, 28.8, 29.1, 29.1, 28.8, 28.9, 28.7, 27.4, 24.0, 20.1] },
+      tMean: [17.7, 20.4, 25.4, 28.6, 28.5, 28.6, 28.6, 28.3, 28.3, 26.9, 23.0, 19.2] },
     { id: 'cumilla',    group: 'bd', lat: 23.46, lng: 91.18, name: { en: 'Cumilla (East BD)', bn: 'কুমিল্লা (পূর্ব)' },
-      tMean: [18.9, 21.8, 25.8, 28.1, 28.7, 28.7, 28.5, 28.7, 28.5, 27.3, 24.0, 20.2] },
+      tMean: [18.1, 20.9, 25.7, 28.6, 28.6, 28.2, 28.3, 27.8, 28.0, 26.9, 23.2, 19.4] },
     { id: 'barishal',   group: 'bd', lat: 22.70, lng: 90.35, name: { en: 'Barishal (South BD)', bn: 'বরিশাল (দক্ষিণ)' },
-      tMean: [19.6, 22.7, 26.8, 29.0, 29.3, 28.9, 28.5, 28.6, 28.6, 27.6, 24.5, 20.8] },
+      tMean: [18.8, 21.7, 26.2, 28.9, 28.9, 28.6, 28.2, 27.9, 28.0, 27.3, 23.6, 20.0] },
     { id: 'niigata',    group: 'jp', lat: 37.92, lng: 139.04, name: { en: 'Niigata (Japan)', bn: 'নিগাতা (জাপান)' },
-      tMean: [2.8, 3.1, 6.2, 11.6, 16.9, 20.8, 24.8, 26.6, 22.5, 16.5, 10.6, 5.4] },
+      tMean: [3.6, 4.0, 7.3, 11.2, 16.2, 21.2, 25.7, 27.4, 24.1, 17.2, 11.9, 6.1] },
     { id: 'tsukuba',    group: 'jp', lat: 36.08, lng: 140.11, name: { en: 'Tsukuba (Japan)', bn: 'সুকুবা (জাপান)' },
-      tMean: [3.5, 4.5, 7.9, 13.0, 17.8, 21.1, 24.9, 26.1, 22.6, 17.0, 11.2, 5.9] },
+      tMean: [4.0, 5.1, 9.4, 13.7, 18.0, 22.2, 26.2, 27.6, 24.1, 17.3, 12.0, 5.9] },
     { id: 'fukuoka',    group: 'jp', lat: 33.59, lng: 130.40, name: { en: 'Fukuoka (Japan)', bn: 'ফুকুওকা (জাপান)' },
-      tMean: [6.6, 7.5, 10.8, 15.5, 20.0, 23.4, 27.5, 28.4, 24.7, 19.5, 14.1, 8.9] }
+      tMean: [6.3, 6.8, 10.8, 14.4, 18.5, 22.7, 27.0, 27.9, 24.9, 18.9, 13.7, 7.9] }
 ];
 
 const AGRO_VARIETY_GROUPS = {
@@ -3343,10 +3347,15 @@ function runAgroPhenology(f, sowDate, tpDate, ypDate) {
         return agroMonthlyToDaily(offlineMeans, d);
     };
 
-    // Anchor effective thermal-time start to tpDate - variety.tpAge so that changing
-    // Transplanting always shifts Heading, PI, MD, 3F4D, and Harvest (and equals sowDate
-    // identically when Transplanting is at the standard seedling age).
-    const effSowDate = addDays(tpDate, -(variety.tpAge || 35));
+    // Partial transplanting-delay adjustment (alpha = 0.5):
+    // When seedling age at transplanting differs from standard variety.tpAge (e.g., 45d aged Boro seedlings
+    // vs 35d standard), shift effective thermal-time start by 0.5 * (actualAge - stdTpAge).
+    // Equals sowDate identically when TP = sowDate + stdTpAge (including TP-only entry where auto-sowing = TP - stdTpAge).
+    const stdTpAge = variety.tpAge || 35;
+    const actualAge = diffAgroDays(tpDate, sowDate);
+    const effSowDate = actualAge > 0
+        ? addDays(sowDate, Math.round(AGRO_CONFIG.TP_DELAY_FACTOR * (actualAge - stdTpAge)))
+        : addDays(tpDate, -stdTpAge);
     let cumGdd = 0, simHeadingDas = variety.headingDas;
     let vegTempSum = 0, vegTempCnt = 0;
     for (let day = 0; day <= 210; day++) {
