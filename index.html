@@ -1342,65 +1342,180 @@
                     <span class="text-muted">নির্দিষ্ট দিনের বদলে, এই মডেলটি ধানের জাতের জীবনকাল, স্থানীয় তাপমাত্রা (GDD) এবং অক্ষাংশ অনুযায়ী দিনের দৈর্ঘ্য ব্যবহার করে শীষ আসা, এমডি ও ৩এফ৪ডি শুরুর তারিখ হিসাব করে।</span>
                 </div>
 
-                <h6 class="fw-bold text-primary mb-1">1. Heading Prediction from Temperature (GDD / 積算温度による出穂予測)</h6>
-                <ul class="mb-3">
-                    <li><strong>Daily Temperature Source (気温データ):</strong> Uses <strong>Open-Meteo</strong> at the field's latitude/longitude (this season's actual daily mean temperatures + 16-day forecast + 5-year historical normals, cached per 0.1° grid for offline field use). When offline before first sync, it automatically falls back to built-in regional monthly normals.</li>
-                    <li><strong>Effective Thermal Time (有効積算温度 GDD):</strong> Each day accumulates thermal progress using base temperature <code>T_base = 10°C</code> and optimum cap <code>T_opt = 30°C</code> (declining smoothly under extreme heat up to <code>42°C</code>):<br>
-                    <code>GDD_d = max(0, min(T_mean, 30°C) − 10°C)</code></li>
-                    <li><strong>Auto-Calibration per Variety (品種ごとの自動正規化):</strong> Each variety's thermal requirement (<code>GDD_heading</code>) is calibrated so that it matches its published catalog duration at its reference site (e.g., Gazipur for Bangladesh Boro/Aman). Therefore, cooler areas (e.g., northern Rangpur in winter) accumulate GDD more slowly and shift Heading/3F4D later, while warmer southern areas (e.g., Barishal) shift earlier.</li>
+                <!-- Step 1 -->
+                <h6 class="fw-bold text-primary mb-1">1. Daily Temperature Acquisition &amp; Interpolation / 日平均気温の取得と補間</h6>
+                <ul class="mb-2">
+                    <li><strong>Online mode (Open-Meteo):</strong> Uses actual daily mean temperatures for the past 220 to 2 days, 16-day forecast daily means <code>(T<sub>max</sub> + T<sub>min</sub>) / 2</code>, and 5-year historical day-of-year (DOY) normals for other dates (cached per 0.1° grid for offline field use) [Zippenfenig, 2023].<br>
+                    <span class="text-muted"><strong>オンライン時（Open-Meteo）:</strong> 過去220日〜2日前の実績日平均気温、当日〜16日先の予報平均 <code>(T<sub>max</sub>+T<sub>min</sub>)/2</code>、それ以外の日付は過去5年間の通算日（DOY）平年値を優先使用します（0.1°格子ごとにキャッシュしオフライン利用可）。</span></li>
+                    <li><strong>Offline fallback (IDW + Linear Interpolation):</strong> Estimates monthly mean temperatures <code>T̄<sub>m</sub></code> at latitude <code>φ</code> and longitude <code>λ</code> from 9 built-in reference stations by inverse-distance weighting (IDW), then linearly interpolates between mid-month days (DOY 15, 45, …, 349) to obtain daily mean temperature <code>T<sub>d</sub></code>.<br>
+                    <span class="text-muted"><strong>オフライン時（IDW＋線形補間）:</strong> 内蔵9地点の月平均気温から逆距離加重補間（IDW）でその地点の月平均気温を求め、各月央日間を線形補間して日平均気温 <code>T<sub>d</sub></code> を得ます。</span></li>
                 </ul>
+                <div class="bg-light border rounded p-2 mb-3 font-monospace" style="font-size: 0.78rem; line-height: 1.55;">
+                    w<sub>i</sub> = 1 / [ (φ − φ<sub>i</sub>)<sup>2</sup> + (0.5 · (λ − λ<sub>i</sub>))<sup>2</sup> ]<sup>1.5</sup>, &nbsp;&nbsp;
+                    T̄<sub>m</sub> = ( ∑<sub>i</sub> w<sub>i</sub> · T̄<sub>i,m</sub> ) / ( ∑<sub>i</sub> w<sub>i</sub> )
+                </div>
 
-                <h6 class="fw-bold text-primary mb-1">2. Latitude &amp; Daylength / Photoperiod (緯度と日長・感光性)</h6>
-                <ul class="mb-3">
-                    <li><strong>Astronomical Daylength (日長計算):</strong> Computed directly offline from latitude and day of year (CBM/Forsythe astronomical formula).</li>
-                    <li><strong>Boro HYVs</strong> (e.g., BRRI dhan28, 29, 50, 89, 92, hybrids) are temperature-driven (<code>photoperiod: none</code>).</li>
-                    <li><strong>Photoperiod-sensitive T. Aman varieties</strong> (e.g., BR11, BRRI dhan34, Swarna) slow development during long summer days after the Basic Vegetative Phase (BVP) and accelerate as autumn days shorten below critical daylength (~12.0–12.6 h), reproducing natural heading convergence for late sowing.</li>
-                </ul>
+                <!-- Step 2 -->
+                <h6 class="fw-bold text-primary mb-1">2. Effective Thermal Time — Trapezoidal GDD / 有効積算温度（GDD）の計算式</h6>
+                <p class="mb-1">
+                    Daily thermal development follows a bilinear/trapezoidal cardinal-temperature response for rice with base temperature <code>T<sub>base</sub> = 10.0°C</code>, optimum temperature <code>T<sub>opt</sub> = 30.0°C</code>, and ceiling temperature <code>T<sub>ceil</sub> = 42.0°C</code> [Gao et al., 1992; Bouman et al., 2001; Sánchez et al., 2014].<br>
+                    <span class="text-muted">イネの低温停止と高温頭打ちを考慮した台形型温度応答（基準温度 10.0°C、最適温度 30.0°C、上限温度 42.0°C）により日々の有効積算温度を算出します。</span>
+                </p>
+                <div class="bg-light border rounded p-2 mb-3 font-monospace" style="font-size: 0.78rem; line-height: 1.6;">
+                    GDD(T) = 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(T ≤ 10.0°C)<br>
+                    GDD(T) = T − 10.0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(10.0°C &lt; T ≤ 30.0°C)<br>
+                    GDD(T) = (30.0 − 10.0) × (42.0 − T) / (42.0 − 30.0) &nbsp;(30.0°C &lt; T &lt; 42.0°C)<br>
+                    GDD(T) = 0 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(T ≥ 42.0°C)
+                </div>
 
-                <h6 class="fw-bold text-primary mb-1">3. Panicle Initiation (PI), 3F4D &amp; MD Start (幼穂形成期・3F4D・MD開始の算出)</h6>
+                <!-- Step 3 -->
+                <h6 class="fw-bold text-primary mb-1">3. Latitude-Based Daylength &amp; Photoperiod Factor / 緯度による日長と感光性補正</h6>
+                <p class="mb-1">
+                    <strong>(a) Astronomical Daylength <code>L(φ, J)</code> (hours):</strong> Computed offline from latitude <code>φ</code> (deg) and day of year <code>J</code> (1–366) including atmospheric refraction and solar disc radius (0.8333°) using the CBM model [Forsythe et al., 1995].<br>
+                    <span class="text-muted"><strong>(a) 天文学的可照時間（日長 L）:</strong> 緯度 φ と年間通算日 J から、大気差・太陽視半径（0.8333°）を含めて CBM モデル（Forsythe et al., 1995）で算出します。</span>
+                </p>
+                <div class="bg-light border rounded p-2 mb-2 font-monospace" style="font-size: 0.78rem; line-height: 1.6;">
+                    θ = 0.2163108 + 2 · arctan( 0.9671396 · tan( 0.00860 · (J − 186) ) )<br>
+                    δ = arcsin( 0.39795 · cos(θ) )<br>
+                    L(φ, J) = 24 − (24 / π) · arccos( clamp<sub>[−1,1]</sub>( [sin(0.8333°) + sin φ · sin δ] / [cos φ · cos δ] ) )
+                </div>
+                <p class="mb-1">
+                    <strong>(b) Photoperiod Sensitivity Factor <code>f<sub>P</sub>(L, r)</code>:</strong> Based on rice Basic Vegetative Phase (BVP) and Photoperiod-Sensitive Phase (PSP) physiology [Vergara &amp; Chang, 1985; Bouman et al., 2001]. During BVP (<code>r ≤ f<sub>BVP</sub> − 0.05</code>) or under short days (<code>L ≤ P<sub>crit</sub></code>), <code>f<sub>P</sub> = 1.0</code>. After BVP, long days reduce development rate smoothly via ramp weight <code>w<sub>BVP</sub></code>, reproducing autumn heading convergence in photoperiod-sensitive T. Aman varieties (e.g., BR11, BRRI dhan34, Swarna).<br>
+                    <span class="text-muted"><strong>(b) 感光性による発育速度補正係数 f<sub>P</sub>(L, r):</strong> 発育進捗率 r = min(1, G<sub>d</sub> / G<sub>target</sub>) に応じ、基本栄養生長相（BVP）通過後の長日条件（L &gt; P<sub>crit</sub>）で発育速度を抑え、秋の短日化で加速させます（感光性 T. Aman の晩播時の出穂日収斂を再現）。非感光性の Boro 品種は常に f<sub>P</sub> = 1.0 です。</span>
+                </p>
+                <div class="bg-light border rounded p-2 mb-2 font-monospace" style="font-size: 0.78rem; line-height: 1.6;">
+                    w<sub>BVP</sub> = clamp<sub>[0,1]</sub>( [ r − (f<sub>BVP</sub> − 0.05) ] / 0.10 )<br>
+                    f<sub>raw</sub> = max( r<sub>min</sub> , &nbsp;1.0 − min(span, L − P<sub>crit</sub>) × (1.0 − r<sub>min</sub>) / span )<br>
+                    f<sub>P</sub>(L, r) = 1.0 − w<sub>BVP</sub> · (1.0 − f<sub>raw</sub>)
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-bordered mb-0" style="font-size: 0.76rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Photoperiod Type / 感光性区分</th>
+                                <th>P<sub>crit</sub> (h)</th>
+                                <th>span (h)</th>
+                                <th>r<sub>min</sub></th>
+                                <th>f<sub>BVP</sub></th>
+                                <th>Representative Varieties / 主な品種例</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>none</code> (Insensitive / 非感光性)</td>
+                                <td>24.0</td><td>1.5</td><td>1.00</td><td>1.00</td>
+                                <td>All Boro HYVs/Hybrids (BRRI dhan28, 29, 50, 89, 92), BRRI dhan75/71</td>
+                            </tr>
+                            <tr>
+                                <td><code>weak</code> (Weakly sensitive / 弱感光性)</td>
+                                <td>12.6</td><td>1.8</td><td>0.55</td><td>0.35</td>
+                                <td>BRRI dhan49, 51, 52, 87; Koshihikari, Hitomebore</td>
+                            </tr>
+                            <tr>
+                                <td><code>strong</code> (Strongly sensitive / 強感光性)</td>
+                                <td>12.0</td><td>1.3</td><td>0.15</td><td>0.30</td>
+                                <td>BR11, BRRI dhan34, Swarna; Hinohikari</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Step 4 -->
+                <h6 class="fw-bold text-primary mb-1">4. Variety Target Calibration &amp; Heading Prediction / 目標積算温度の逆算と出穂日予測</h6>
+                <p class="mb-1">
+                    Each variety's catalog growth duration <code>D<sub>dur</sub></code> [BRRI / BINA catalogs] gives its reference days to heading <code>D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub></code> (ripening <code>D<sub>ripen</sub></code>: 28–30 d in Bangladesh, 37–40 d in Japan). The model first solves for the variety's thermal requirement <code>G<sub>target</sub></code> at its reference site and sowing date (e.g., Gazipur, Dec 1 for Boro; Jul 1 for T. Aman; via 40-step bisection for photoperiod-sensitive varieties), then accumulates daily progress from the farmer's actual sowing date <code>D<sub>sow</sub></code>:<br>
+                    <span class="text-muted">各品種の標準生育日数 D<sub>dur</sub> から基準出穂日数 D<sub>HD,ref</sub> = D<sub>dur</sub> − D<sub>ripen</sub> を求め、基準地・基準播種日でちょうど D<sub>HD,ref</sub> 日目に出穂する目標有効積算温度 G<sub>target</sub> を自動逆算します（感光性品種は二分探索で不動点を算出）。次に実圃場の播種日 D<sub>sow</sub> から日次積算し、初めて G<sub>target</sub> に達した日を出穂日とします。</span>
+                </p>
+                <div class="bg-light border rounded p-2 mb-3 font-monospace" style="font-size: 0.78rem; line-height: 1.6;">
+                    G<sub>target</sub> = ∑<sub>d=0..D<sub>HD,ref</sub>−1</sub> GDD(T<sub>ref,d</sub>) × f<sub>P</sub>(L<sub>ref,d</sub>, G<sub>d</sub> / G<sub>target</sub>) &nbsp;&nbsp;(Calibration at reference site / 基準地で逆算)<br>
+                    G<sub>d+1</sub> = G<sub>d</sub> + GDD(T<sub>d</sub>) × f<sub>P</sub>(L<sub>d</sub>, min(1.0, G<sub>d</sub> / G<sub>target</sub>)) &nbsp;&nbsp;(Daily simulation / 実圃場の日次積算)<br>
+                    HeadingDate = D<sub>sow</sub> + D<sub>HD</sub> &nbsp;&nbsp;where D<sub>HD</sub> = min{ d + 1 : G<sub>d+1</sub> ≥ G<sub>target</sub> }
+                </div>
+
+                <!-- Step 5 -->
+                <h6 class="fw-bold text-primary mb-1">5. Panicle Initiation (PI), 3F4D &amp; MD Start Equations / 幼穂形成期・3F4D・MD開始の算出式</h6>
+                <p class="mb-2">
+                    Because the reproductive phase from 1–2 mm young panicle (PI) to heading is physiologically stable (~25 days across cultivars and environments) [Yoshida, 1981], PI, 3F4D, and MD are derived backward from Heading with agronomic safety guards [3F4D+MD Manuals]:<br>
+                    <span class="text-muted">幼穂長 1〜2 mm（幼穂形成期 PI）から出穂までは品種・環境によらず約25日で安定しているため [Yoshida, 1981]、出穂日から逆算して PI・3F4D・MD を算出し、早すぎる中干しや PI 食い込みを防ぐ安全ガードを適用します。</span>
+                </p>
                 <div class="table-responsive mb-3">
                     <table class="table table-sm logic-viewer-table mb-0">
                         <thead>
                             <tr>
                                 <th>Stage / ステージ</th>
-                                <th>Calculation Rule / 算出ルール</th>
+                                <th>Formula &amp; Rule (EN / 日本語)</th>
                                 <th>বাংলা (Summary)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
                                 <td><strong>Heading (出穂)</strong></td>
-                                <td>Day when cumulative GDD (× photoperiod factor) reaches variety's <code>GDD_heading</code>.</td>
+                                <td><code>HeadingDate = D<sub>sow</sub> + D<sub>HD</sub></code><br>
+                                <span class="text-muted">累積有効積算温度が <code>G<sub>target</sub></code> に達する日。</span></td>
                                 <td>মোট GDD জাতের নির্ধারিত মানে পৌঁছালে শীষ আসা।</td>
                             </tr>
                             <tr>
-                                <td><strong>PI 4-day Flooding (幼穂形成期湛水)</strong></td>
-                                <td><code>Heading − 25 days</code>. If field-observed <strong>Manual Young Panicle (1–2mm)</strong> is entered, the field observation takes priority and locks PI &amp; 3F4D.</td>
+                                <td><strong>PI 4-day Flooding<br>(幼穂形成期湛水)</strong></td>
+                                <td><code>PI<sub>start</sub> = HeadingDate − 25 d</code><br>
+                                If field-observed <strong>Manual Young Panicle (1–2 mm, <code>D<sub>YP</sub></code>)</strong> is entered: <code>PI<sub>start</sub> = D<sub>YP</sub></code>, <code>HeadingDate = D<sub>YP</sub> + 25 d</code>.<br>
+                                <span class="text-muted">出穂日の25日前。圃場で実測した幼穂（1〜2 mm）確認日を入力すると実測値で上書き補正されます。</span></td>
                                 <td>শীষ আসার ২৫ দিন আগে (মাঠে কচি শীষ দেখলে সেটি অগ্রাধিকার পায়)।</td>
                             </tr>
                             <tr>
-                                <td><strong>3F4D Cycle 1 (3F4D開始)</strong></td>
-                                <td><code>PI Flooding End</code> (= <code>Heading − 21 days</code>), followed by 7-day cycles (<code>3F4D_1</code> to <code>3F4D_6</code>).</td>
+                                <td><strong>3F4D Cycle 1<br>(3F4D開始)</strong></td>
+                                <td><code>PI<sub>end</sub> = PI<sub>start</sub> + D<sub>flood</sub></code> &nbsp;(default <code>D<sub>flood</sub> = 4 d</code>)<br>
+                                <code>3F4D<sub>1</sub> = PI<sub>end</sub></code> (= <code>HeadingDate − 21 d</code>), &nbsp;<code>3F4D<sub>k</sub> = 3F4D<sub>k−1</sub> + 7 d</code> (k = 2..6)<br>
+                                <span class="text-muted">PI湛水終了日（デフォルト出穂21日前）から7日周期で第6サイクルまで配置します。</span></td>
                                 <td>প্লাবন শেষ (= শীষ আসার ২১ দিন আগে) থেকে ৭ দিন পরপর।</td>
                             </tr>
                             <tr>
-                                <td><strong>MD Start (中干し開始目安)</strong></td>
-                                <td><code>PI Flooding Start − (MD duration + 7 days buffer)</code> (≈ <code>Heading − 40 days</code>), with safety guards:<br>
-                                • <strong>Lower guard:</strong> ≥ <code>35 DAT</code> (Boro), ≥ <code>30 DAT</code> (short varieties), ≥ <code>20 DAT</code> (ultra-short ≤120d) to avoid draining too early.<br>
-                                • <strong>Latest Safe Deadline:</strong> <code>PI Flooding Start − (MD duration + 3 days)</code> so MD never overlaps panicle initiation.</td>
+                                <td><strong>MD Start &amp; End<br>(中干し開始・終了)</strong></td>
+                                <td><code>MD<sub>raw</sub> = PI<sub>start</sub> − (D<sub>MD</sub> + 7 d)</code> &nbsp;(default <code>D<sub>MD</sub> = 8 d</code> ⇒ <code>Heading − 40 d</code>)<br>
+                                <code>MD<sub>min</sub> = D<sub>tp</sub> + minDAT</code> &nbsp;(<code>minDAT</code> = 20 d if <code>D<sub>dur</sub> ≤ 120</code>; 35 d if Boro &amp; <code>D<sub>dur</sub> ≥ 135</code>; else 30 d)<br>
+                                <code>MD<sub>max</sub> = PI<sub>start</sub> − (D<sub>MD</sub> + 3 d)</code> &nbsp;(≥ 3 d gap before PI)<br>
+                                <code>MD<sub>start</sub> = min(MD<sub>max</sub>, max(MD<sub>raw</sub>, MD<sub>min</sub>))</code>, &nbsp;<code>MD<sub>end</sub> = MD<sub>start</sub> + D<sub>MD</sub></code><br>
+                                <span class="text-muted">PI開始から標準15日前を基準とし、移植後の下限日数ガード（分げつ不足防止）とPI前3日確保の上限ガード（減収防止・最優先）で制限します。</span></td>
                                 <td>প্লাবনের ১৫ দিন আগে; খুব তাড়াতাড়ি (ন্যূনতম DAT) বা শীষ আসার সাথে সংঘর্ষ এড়াতে সুরক্ষা সীমাসহ।</td>
                             </tr>
                             <tr>
                                 <td><strong>Harvesting (収穫)</strong></td>
-                                <td><code>Heading + variety ripening days</code> (28–30 days in Bangladesh; 37–40 days in Japan).</td>
+                                <td><code>HarvestDate = HeadingDate + D<sub>ripen</sub></code> (28–30 d in Bangladesh; 37–40 d in Japan).<br>
+                                <span class="text-muted">出穂日に品種別登熟日数を加算します。</span></td>
                                 <td>শীষ আসার ২৮–৩০ দিন পর ফসল কাটা।</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
+                <!-- Step 6: References -->
+                <h6 class="fw-bold text-primary mb-1">6. References / 出典</h6>
+                <ol class="mb-3 ps-3" style="font-size: 0.77rem; line-height: 1.55;">
+                    <li><strong>Thermal Time &amp; Rice Phenology Framework (温度応答・発育モデル):</strong><br>
+                        Bouman, B. A. M., Kropff, M. J., Tuong, T. P., Wopereis, M. C. S., ten Berge, H. F. M., &amp; van Laar, H. H. (2001). <em>ORYZA2000: Modeling Lowland Rice</em>. International Rice Research Institute (IRRI), Los Baños, Philippines. ISBN 971-22-0171-6. <a href="https://doi.org/10.22004/ag.econ.281825" target="_blank" rel="noopener noreferrer">doi:10.22004/ag.econ.281825</a><br>
+                        Gao, L., Jin, Z., Huang, Y., &amp; Zhang, L. (1992). Rice clock model—a computer model to simulate rice development. <em>Agricultural and Forest Meteorology</em>, 60(1–2), 1–16. <a href="https://doi.org/10.1016/0168-1923(92)90071-B" target="_blank" rel="noopener noreferrer">doi:10.1016/0168-1923(92)90071-B</a><br>
+                        Sánchez, B., Rasmussen, A., &amp; Porter, J. R. (2014). Temperatures and the growth and development of maize and rice: a review. <em>Global Change Biology</em>, 20(2), 408–417. <a href="https://doi.org/10.1111/gcb.12389" target="_blank" rel="noopener noreferrer">doi:10.1111/gcb.12389</a>
+                    </li>
+                    <li><strong>Astronomical Daylength Formula (天文学的可照時間・CBM式):</strong><br>
+                        Forsythe, W. C., Rykiel, E. J., Stahl, R. S., Wu, H., &amp; Schoolfield, R. M. (1995). A model comparison for daylength as a function of latitude and day of year. <em>Ecological Modelling</em>, 80(1), 87–95. <a href="https://doi.org/10.1016/0304-3800(94)00034-F" target="_blank" rel="noopener noreferrer">doi:10.1016/0304-3800(94)00034-F</a>
+                    </li>
+                    <li><strong>Rice Photoperiod Sensitivity — BVP &amp; PSP (イネの感光性・基本栄養生長相):</strong><br>
+                        Vergara, B. S., &amp; Chang, T. T. (1985). <em>The Flowering Response of the Rice Plant to Photoperiod: A Review of the Literature</em> (4th ed.). International Rice Research Institute (IRRI), Los Baños, Philippines.
+                    </li>
+                    <li><strong>Panicle Initiation to Heading Interval (幼穂形成期〜出穂期の生理学的間隔):</strong><br>
+                        Yoshida, S. (1981). <em>Fundamentals of Rice Crop Science</em>. International Rice Research Institute (IRRI), Los Baños, Philippines.
+                    </li>
+                    <li><strong>3F4D + MD Irrigation Protocol (3F4D・中干し水管理プロトコル):</strong><br>
+                        3F4D+MD Irrigation Method Manuals (NARO / The University of Tokyo / Bangladesh Agricultural University / Asia Arsenic Network) — <a href="https://zenodo.org/records/22932287" target="_blank" rel="noopener noreferrer">English (Zenodo 22932287)</a> / <a href="https://zenodo.org/records/23075395" target="_blank" rel="noopener noreferrer">Bengali (Zenodo 23075395)</a>.
+                    </li>
+                    <li><strong>Weather Data &amp; Cultivar Catalogs (気象データ・品種標準生育日数):</strong><br>
+                        Zippenfenig, P. (2023). <em>Open-Meteo.com Weather API</em> [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.7970649" target="_blank" rel="noopener noreferrer">doi:10.5281/zenodo.7970649</a><br>
+                        Bangladesh Rice Research Institute (BRRI) &amp; Bangladesh Institute of Nuclear Agriculture (BINA) cultivar release publications (<em>Adhunik Dhaner Chash</em> / variety fact sheets).
+                    </li>
+                </ol>
+
                 <div class="small text-muted">
-                    <strong>Note for Extension Officers / 普及員向け補足:</strong> Field observations always remain authoritative — confirm tiller count before starting MD (e.g., &gt;10 tillers/hill for Rod Miniket, &gt;11 for BRRI dhan50), and enter <em>Manual Young Panicle (1–2mm)</em> if observed in the field to lock the remaining schedule.
+                    <strong>Note for Extension Officers / 普及員向け補足:</strong> Field observations always remain authoritative — confirm tiller count before starting MD (e.g., &gt;10 tillers/hill for Rod Miniket, &gt;11 for BRRI dhan50), and enter <em>Manual Young Panicle (1–2mm)</em> if observed in the field to lock the remaining schedule.<br>
+                    <span class="text-muted">圃場での実測観察が常に最優先です。中干し開始前に茎数を確認し、幼穂（1〜2 mm）を確認した際は実測日を入力して以降のスケジュールを確定してください。</span>
                 </div>
             </div>
             <div class="modal-footer">
