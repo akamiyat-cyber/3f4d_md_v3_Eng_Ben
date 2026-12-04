@@ -1347,8 +1347,8 @@
                 <ul class="mb-2">
                     <li><strong>Online mode (Open-Meteo):</strong> Uses actual daily mean temperatures for the past 220 to 2 days, 16-day forecast daily means <code>(T<sub>max</sub> + T<sub>min</sub>) / 2</code>, and 5-year historical day-of-year (DOY) normals for other dates (cached per 0.1° grid for offline field use) [Zippenfenig, 2023].<br>
                     <span class="text-muted"><strong>オンライン時（Open-Meteo）:</strong> 過去220日〜2日前の実績日平均気温、当日〜16日先の予報平均 <code>(T<sub>max</sub>+T<sub>min</sub>)/2</code>、それ以外の日付は過去5年間の通算日（DOY）平年値を優先使用します（0.1°格子ごとにキャッシュしオフライン利用可）。</span></li>
-                    <li><strong>Offline fallback (IDW + Linear Interpolation):</strong> Estimates monthly mean temperatures <code>T̄<sub>m</sub></code> at latitude <code>φ</code> and longitude <code>λ</code> from 9 built-in reference stations by inverse-distance weighting (IDW), then linearly interpolates between mid-month days (DOY 15, 45, …, 349) to obtain daily mean temperature <code>T<sub>d</sub></code>.<br>
-                    <span class="text-muted"><strong>オフライン時（IDW＋線形補間）:</strong> 内蔵9地点の月平均気温から逆距離加重補間（IDW）でその地点の月平均気温を求め、各月央日間を線形補間して日平均気温 <code>T<sub>d</sub></code> を得ます。</span></li>
+                    <li><strong>Offline fallback (IDW + Linear Interpolation):</strong> Estimates monthly mean temperatures <code>T̄<sub>m</sub></code> at latitude <code>φ</code> and longitude <code>λ</code> from 9 built-in reference stations (aligned to Open-Meteo ERA5 2020–2025 6-year normals) by inverse-distance weighting (IDW), then linearly interpolates between mid-month days (DOY 15, 45, …, 349) to obtain daily mean temperature <code>T<sub>d</sub></code>.<br>
+                    <span class="text-muted"><strong>オフライン時（IDW＋線形補間）:</strong> 内蔵9地点の月平均気温（Open-Meteo ERA5 2020–2025年の6年平均に統一）から逆距離加重補間（IDW）でその地点の月平均気温を求め、各月央日間を線形補間して日平均気温 <code>T<sub>d</sub></code> を得ます。</span></li>
                 </ul>
                 <div class="bg-light border rounded p-2 mb-3 font-monospace" style="font-size: 0.78rem; line-height: 1.55;">
                     w<sub>i</sub> = 1 / [ (φ − φ<sub>i</sub>)<sup>2</sup> + (0.5 · (λ − λ<sub>i</sub>))<sup>2</sup> ]<sup>1.5</sup>, &nbsp;&nbsp;
@@ -1451,8 +1451,8 @@
                         <tbody>
                             <tr>
                                 <td><strong>Heading (出穂)</strong></td>
-                                <td><code>HeadingDate = D<sub>sow</sub> + D<sub>HD</sub></code><br>
-                                <span class="text-muted">累積有効積算温度が <code>G<sub>target</sub></code> に達する日。</span></td>
+                                <td><code>HeadingDate = D<sub>sow,eff</sub> + D<sub>HD,eff</sub></code><br>
+                                <span class="text-muted">有効起算日 <code>D<sub>sow,eff</sub></code> からの累積有効積算温度が <code>G<sub>target</sub></code> に達する日。</span></td>
                                 <td>মোট GDD জাতের নির্ধারিত মানে পৌঁছালে শীষ আসা।</td>
                             </tr>
                             <tr>
