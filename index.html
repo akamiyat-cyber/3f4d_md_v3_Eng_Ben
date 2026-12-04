@@ -821,9 +821,16 @@
                             <label class="small fw-bold lbl-village">Village Name</label>
                             <input type="text" id="prof_village" class="form-control form-control-sm" onchange="updateProfile()">
                         </div>
-                        <div class="col-12">
+                        <div class="col-12" id="prof-variety-group">
+                            <label class="small fw-bold" id="lbl-prof-season">Season</label>
+                            <select id="prof_season_basic" class="form-select form-select-sm mb-2" onchange="onProfileSeasonChange()">
+                                <option value="boro">Bangladesh Boro</option>
+                                <option value="aman">Bangladesh T. Aman</option>
+                                <option value="japan">Japan (Spring)</option>
+                            </select>
                             <label class="small fw-bold lbl-variety">Rice Variety</label>
-                            <input type="text" id="prof_variety" class="form-control form-control-sm" placeholder="e.g. BRRI Dhan 28" onchange="updateProfile()">
+                            <select id="prof_variety_select" class="form-select form-select-sm" onchange="onProfileVarietySelectChange()"></select>
+                            <input type="text" id="prof_variety" class="form-control form-control-sm mt-1" style="display: none;" placeholder="e.g. Local cultivar name" onchange="onCustomVarietyNameChange(this.value)">
                         </div>
                         <div class="col-12">
                             <label class="small fw-bold lbl-size">Field Size</label>
@@ -833,7 +840,7 @@
                                     </select>
                             </div>
                         </div>
-                        <div class="col-12">
+                        <div class="col-12" id="prof-coords-group">
                             <label class="small fw-bold lbl-coords">GPS Coordinates</label>
                             <div class="input-group input-group-sm">
                                 <input type="text" id="prof_coords" class="form-control" placeholder="Lat, Lng" onchange="updateCoordsManual(this.value)">
@@ -876,6 +883,10 @@
                             <label class="small fw-bold" id="lbl-agro-variety">Rice Variety</label>
                             <select id="prof_variety_preset" class="form-select form-select-sm" onchange="onAgroVarietyPresetChange()"></select>
                             <div id="prof_custom_agro_box" class="row g-1 mt-1 p-2 rounded border bg-light" style="display: none;">
+                                <div class="col-12 mb-1">
+                                    <label class="small fw-bold" id="lbl-varloc-custom-name" style="font-size:0.72rem;">Custom Variety Name</label>
+                                    <input type="text" id="varloc_custom_name" class="form-control form-control-sm" placeholder="e.g. Local cultivar name" onchange="onCustomVarietyNameChange(this.value)">
+                                </div>
                                 <div class="col-6">
                                     <label class="small fw-bold" id="lbl-agro-custom-dur" style="font-size:0.72rem;">Duration (days)</label>
                                     <input type="number" id="prof_custom_dur" class="form-control form-control-sm" min="95" max="185" value="145" onchange="onAgroCustomChange()">
@@ -896,6 +907,7 @@
                             <div class="input-group input-group-sm">
                                 <input type="text" id="varloc_coords" class="form-control" placeholder="Lat, Lng" onchange="updateCoordsManual(this.value)">
                                 <button class="btn btn-outline-secondary" type="button" onclick="getGPS()" title="Get GPS">📍</button>
+                                <button class="btn btn-outline-info" type="button" onclick="openGoogleMaps()" title="Open Google Maps">🗺️</button>
                                 <button class="btn btn-outline-danger" type="button" onclick="resetGPS()" title="Reset Coordinates">↺</button>
                             </div>
                         </div>
@@ -1753,7 +1765,10 @@ const TRANSLATIONS = {
         agro_season_aman: "Bangladesh T. Aman",
         agro_season_japan: "Japan (Spring)",
         agro_preset_none: "-- Keep fixed days (Manual text) --",
+        agro_variety_none: "-- Select Rice Variety --",
+        agro_custom_name: "Custom Variety Name",
         agro_region_none: "-- Select Region (or use GPS below) --",
+        agro_region_gps_active: "-- Using GPS ({lat}°N, {lng}°E) --",
         agro_custom_dur: "Duration (days)",
         agro_custom_photo: "Photoperiod",
         agro_enabled: "Auto-adjust MD & 3F4D by Variety & Location",
@@ -1916,7 +1931,10 @@ const TRANSLATIONS = {
         agro_season_aman: "বাংলাদেশ আমন",
         agro_season_japan: "জাপান (বসন্ত)",
         agro_preset_none: "-- নির্দিষ্ট দিন রাখুন (ম্যানুয়াল) --",
+        agro_variety_none: "-- ধানের জাত নির্বাচন করুন --",
+        agro_custom_name: "কাস্টম জাতের নাম",
         agro_region_none: "-- অঞ্চল নির্বাচন করুন (অথবা নিচে GPS) --",
+        agro_region_gps_active: "-- GPS ব্যবহৃত ({lat}°N, {lng}°E) --",
         agro_custom_dur: "জীবনকাল (দিন)",
         agro_custom_photo: "আলোকসংবেদিতা",
         agro_enabled: "জাত ও এলাকা অনুযায়ী MD ও 3F4D স্বয়ংক্রিয় হিসাব",
@@ -1973,15 +1991,21 @@ function changeMode(mode) {
     if (varlocSettingsCard) {
         varlocSettingsCard.style.display = (mode === 'variety_location') ? 'block' : 'none';
     }
+
+    // Avoid duplicating Rice Variety and GPS Coordinates between 0. Field Profile and 1. Variety & Location Settings
+    const profVarietyGroup = document.getElementById('prof-variety-group');
+    const profCoordsGroup = document.getElementById('prof-coords-group');
+    if (profVarietyGroup) profVarietyGroup.style.display = (mode === 'variety_location') ? 'none' : '';
+    if (profCoordsGroup) profCoordsGroup.style.display = (mode === 'variety_location') ? 'none' : '';
     
     document.querySelectorAll('.prof-only').forEach(el => {
         el.style.display = (mode === 'professional') ? '' : 'none';
     });
 
-    if (mode === 'variety_location' && farmers[activeIdx]) {
+    if (farmers[activeIdx]) {
         const f = farmers[activeIdx];
         if (typeof syncAgroProfileUI === 'function') syncAgroProfileUI(f);
-        if (typeof triggerAgroClimateFetch === 'function') triggerAgroClimateFetch(f);
+        if (mode === 'variety_location' && typeof triggerAgroClimateFetch === 'function') triggerAgroClimateFetch(f);
     }
     
     recalculate('all');
@@ -2027,8 +2051,10 @@ function changeLanguage(lang) {
         'opt_mode_prof': 'mode_prof', 'opt_mode_simple': 'mode_simple', 'opt_mode_varloc': 'mode_varloc',
         'hdr-settings-varloc': 'basic_settings_varloc',
         'lbl-pledge': 'lbl_pledge',
+        'lbl-prof-season': 'agro_season',
         'lbl-agro-season': 'agro_season', 'lbl-agro-variety': 'lbl_variety',
         'lbl-agro-location': 'agro_location',
+        'lbl-varloc-custom-name': 'agro_custom_name',
         'lbl-agro-custom-dur': 'agro_custom_dur',
         'lbl-agro-custom-photo': 'agro_custom_photo',
         'lbl-agro-help': 'agro_help'
@@ -2282,9 +2308,9 @@ function loadActiveFarmer() {
 
 function updateProfile() {
     const f = farmers[activeIdx];
+    if (!f) return;
     f.name = document.getElementById('prof_name').value;
     f.village = document.getElementById('prof_village').value;
-    f.variety = document.getElementById('prof_variety').value;
     f.fieldSize = document.getElementById('prof_size').value;
     f.fieldSizeUnit = document.getElementById('prof_size_unit').value;
     f.driveLink = document.getElementById('prof_driveLink').value;
@@ -2319,23 +2345,43 @@ function renderPledgeDisplay() {
     display.innerText = (f.pledge.active && f.pledge.date) ? `${t('pledge_since')} ${f.pledge.date}` : "";
 }
 
+function applyFarmerCoords(val) {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const trimmed = (val || "").trim();
+    f.coordinates = trimmed;
+    const matchInfo = (typeof matchAgroRegionByCoords === 'function') ? matchAgroRegionByCoords(trimmed) : null;
+    if (f.agro_model || matchInfo) {
+        if (!f.agro_model && typeof ensureFarmerAgroModel === 'function') ensureFarmerAgroModel(f);
+        if (f.agro_model) f.agro_model.region_id = (matchInfo && matchInfo.matchedRegion) ? matchInfo.matchedRegion.id : "";
+    }
+    if (typeof syncAgroProfileUI === 'function') {
+        syncAgroProfileUI(f);
+    } else {
+        const pcEl = document.getElementById('prof_coords');
+        const vcEl = document.getElementById('varloc_coords');
+        if (pcEl) pcEl.value = trimmed;
+        if (vcEl) vcEl.value = trimmed;
+    }
+    saveToLocal();
+    if (typeof fetchWeather === 'function') {
+        if (trimmed) fetchWeather(trimmed);
+        else {
+            const ww = document.getElementById('weather-widget');
+            if (ww) ww.style.display = 'none';
+        }
+    }
+    if (currentMode === 'variety_location') {
+        if (trimmed && typeof triggerAgroClimateFetch === 'function') triggerAgroClimateFetch(f);
+        recalculate('all');
+    }
+}
+
 function getGPS() {
     if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(position => {
             const coords = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
-            document.getElementById('prof_coords').value = coords;
-            const vcEl = document.getElementById('varloc_coords');
-            if (vcEl) vcEl.value = coords;
-            farmers[activeIdx].coordinates = coords;
-            if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
-            const regSel = document.getElementById('prof_region_preset');
-            if (regSel) regSel.value = "";
-            saveToLocal();
-            if (typeof fetchWeather === 'function') fetchWeather(coords);
-            if (typeof triggerAgroClimateFetch === 'function' && currentMode === 'variety_location') {
-                triggerAgroClimateFetch(farmers[activeIdx]);
-                recalculate('all');
-            }
+            applyFarmerCoords(coords);
             alert("Coordinates updated!");
         }, () => alert("Unable to retrieve location."));
     } else {
@@ -2344,44 +2390,20 @@ function getGPS() {
 }
 
 function updateCoordsManual(val) {
-    if(farmers[activeIdx]) {
-        farmers[activeIdx].coordinates = val;
-        const pcEl = document.getElementById('prof_coords');
-        const vcEl = document.getElementById('varloc_coords');
-        if (pcEl && pcEl.value !== val) pcEl.value = val;
-        if (vcEl && vcEl.value !== val) vcEl.value = val;
-        if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
-        const regSel = document.getElementById('prof_region_preset');
-        if (regSel) regSel.value = "";
-        saveToLocal();
-        if (typeof fetchWeather === 'function') fetchWeather(val);
-        if (typeof triggerAgroClimateFetch === 'function' && currentMode === 'variety_location') {
-            triggerAgroClimateFetch(farmers[activeIdx]);
-            recalculate('all');
-        }
-    }
+    applyFarmerCoords(val);
 }
 
 function resetGPS() {
     if(confirm("Clear GPS coordinates?")) {
-        document.getElementById('prof_coords').value = "";
-        const vcEl = document.getElementById('varloc_coords');
-        if (vcEl) vcEl.value = "";
-        if(farmers[activeIdx]) {
-            farmers[activeIdx].coordinates = "";
-            if (farmers[activeIdx].agro_model) farmers[activeIdx].agro_model.region_id = "";
-            const regSel = document.getElementById('prof_region_preset');
-            if (regSel) regSel.value = "";
-            saveToLocal();
-            if (currentMode === 'variety_location') recalculate('all');
-        }
+        applyFarmerCoords("");
     }
 }
 
 function openGoogleMaps() {
-    const coords = document.getElementById('prof_coords').value;
+    const f = farmers[activeIdx];
+    const coords = (f && f.coordinates) || (document.getElementById('prof_coords') && document.getElementById('prof_coords').value) || (document.getElementById('varloc_coords') && document.getElementById('varloc_coords').value) || "";
     if (coords && coords.trim() !== "") {
-        window.open(`https://www.google.com/maps?q=${encodeURIComponent(coords)}`, '_blank');
+        window.open(`https://www.google.com/maps?q=${encodeURIComponent(coords.trim())}`, '_blank');
     } else {
         alert("Please set GPS coordinates first.");
     }
@@ -3305,19 +3327,58 @@ function guessAgroVarietyFromText(text) {
     return null;
 }
 
+function matchAgroRegionByCoords(coordsStr) {
+    if (!coordsStr || !String(coordsStr).includes(',')) return null;
+    const parts = String(coordsStr).split(',');
+    const lat = parseFloat(parts[0].trim()), lng = parseFloat(parts[1].trim());
+    if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    const matchedRegion = AGRO_REGIONS.find(r => Math.abs(r.lat - lat) < 0.08 && Math.abs(r.lng - lng) < 0.08) || null;
+    return { lat, lng, matchedRegion };
+}
+
+function resolveFarmerVarietyState(f) {
+    const am = (f && f.agro_model) || {};
+    const rawVar = (f && f.variety) ? String(f.variety).trim() : "";
+    let season = am.season || "";
+    let varietyId = am.variety_id || "";
+    if (varietyId) {
+        const vObj = AGRO_VARIETIES.find(v => v.id === varietyId);
+        if (!vObj) varietyId = "";
+        else if (!season) season = (vObj.season !== 'all' ? vObj.season : 'boro');
+    }
+    if (!varietyId && rawVar) {
+        const guessed = guessAgroVarietyFromText(rawVar);
+        if (guessed) {
+            varietyId = guessed.id;
+            if (!season) season = guessed.season;
+        } else {
+            varietyId = 'custom';
+        }
+    }
+    if (!season) season = 'boro';
+    const hasExplicitChoice = !!varietyId;
+    const effectiveId = varietyId || (AGRO_VARIETIES.find(v => v.season === season) || AGRO_VARIETIES[0]).id;
+    return { season, profileVarietyId: hasExplicitChoice ? varietyId : "", varlocVarietyId: effectiveId, customName: rawVar };
+}
+
 function getFarmerAgroVariety(f) {
     const am = (f && f.agro_model) || {};
-    const season = am.season || 'boro';
-    let base = AGRO_VARIETIES.find(v => v.id === am.variety_id);
-    if (!base && f && f.variety) base = guessAgroVarietyFromText(f.variety);
-    if (!base) base = AGRO_VARIETIES.find(v => v.season === season) || AGRO_VARIETIES[0];
+    const st = resolveFarmerVarietyState(f);
+    const season = st.season;
+    let base = AGRO_VARIETIES.find(v => v.id === st.varlocVarietyId) || AGRO_VARIETIES.find(v => v.season === season) || AGRO_VARIETIES[0];
     if (base.id !== 'custom') return base;
     const dur = Math.max(95, Math.min(185, parseInt(am.custom_duration) || 145));
     const photo = am.custom_photo || 'none';
     const ripen = season === 'japan' ? 37 : 28;
+    const customLabel = (f && f.variety && String(f.variety).trim()) ? String(f.variety).trim() : 'Custom';
     return {
         ...base,
         season,
+        label: customLabel,
+        name: {
+            en: customLabel !== 'Custom' ? `${customLabel} (${dur}d)` : `Custom (${dur}d)`,
+            bn: customLabel !== 'Custom' ? `${customLabel} (${dur} দিন)` : `কাস্টম (${dur} দিন)`
+        },
         duration: dur,
         headingDas: dur - ripen,
         ripenDays: ripen,
@@ -3442,75 +3503,139 @@ function runAgroPhenology(f, sowDate, tpDate, ypDate) {
     };
 }
 
+function buildAgroSeasonOptionsHtml() {
+    return `<option value="boro">${escapeHtml(t('agro_season_boro'))}</option>` +
+           `<option value="aman">${escapeHtml(t('agro_season_aman'))}</option>` +
+           `<option value="japan">${escapeHtml(t('agro_season_japan'))}</option>`;
+}
+
+function buildAgroVarietyOptionsHtml(season, includePlaceholder) {
+    const list = AGRO_VARIETIES.filter(v => v.season === season || v.season === 'all');
+    const groupOrder = ['brri', 'bina', 'hybrid', 'local', 'japan', 'custom'];
+    let html = includePlaceholder ? `<option value="">${escapeHtml(t('agro_variety_none'))}</option>` : '';
+    groupOrder.forEach(gKey => {
+        const items = list.filter(v => v.group === gKey);
+        if (!items.length) return;
+        const gLabel = (AGRO_VARIETY_GROUPS[gKey] && AGRO_VARIETY_GROUPS[gKey][currentLang]) || gKey;
+        html += `<optgroup label="${escapeHtml(gLabel)}">` +
+            items.map(v => `<option value="${v.id}">${escapeHtml(v.name[currentLang] || v.name.en)}</option>`).join('') +
+            `</optgroup>`;
+    });
+    return html;
+}
+
 function populateAgroDropdowns() {
-    const seasonSel = document.getElementById('prof_season');
-    const varSel = document.getElementById('prof_variety_preset');
-    const regSel = document.getElementById('prof_region_preset');
     const f = farmers[activeIdx];
     const am = (f && f.agro_model) || {};
-    const season = am.season || (seasonSel ? seasonSel.value : 'boro') || 'boro';
+    const st = resolveFarmerVarietyState(f);
+    const season = st.season;
+    const seasonHtml = buildAgroSeasonOptionsHtml();
 
-    if (seasonSel) {
-        seasonSel.innerHTML =
-            `<option value="boro">${escapeHtml(t('agro_season_boro'))}</option>` +
-            `<option value="aman">${escapeHtml(t('agro_season_aman'))}</option>` +
-            `<option value="japan">${escapeHtml(t('agro_season_japan'))}</option>`;
-        seasonSel.value = season;
-    }
+    const seasonSel = document.getElementById('prof_season');
+    const seasonBasicSel = document.getElementById('prof_season_basic');
+    if (seasonSel) { seasonSel.innerHTML = seasonHtml; seasonSel.value = season; }
+    if (seasonBasicSel) { seasonBasicSel.innerHTML = seasonHtml; seasonBasicSel.value = season; }
+
+    const varSel = document.getElementById('prof_variety_preset');
     if (varSel) {
-        const list = AGRO_VARIETIES.filter(v => v.season === season || v.season === 'all');
-        const groupOrder = ['brri', 'bina', 'hybrid', 'local', 'japan', 'custom'];
-        let html = '';
-        groupOrder.forEach(gKey => {
-            const items = list.filter(v => v.group === gKey);
-            if (!items.length) return;
-            const gLabel = (AGRO_VARIETY_GROUPS[gKey] && AGRO_VARIETY_GROUPS[gKey][currentLang]) || gKey;
-            html += `<optgroup label="${escapeHtml(gLabel)}">` +
-                items.map(v => `<option value="${v.id}">${escapeHtml(v.name[currentLang] || v.name.en)}</option>`).join('') +
-                `</optgroup>`;
-        });
-        varSel.innerHTML = html;
-        const activeV = getFarmerAgroVariety(f);
-        varSel.value = (activeV && list.some(v => v.id === activeV.id)) ? activeV.id : list[0].id;
+        varSel.innerHTML = buildAgroVarietyOptionsHtml(season, false);
+        varSel.value = st.varlocVarietyId;
     }
+    const profVarSel = document.getElementById('prof_variety_select');
+    if (profVarSel) {
+        profVarSel.innerHTML = buildAgroVarietyOptionsHtml(season, true);
+        profVarSel.value = st.profileVarietyId;
+    }
+
+    const regSel = document.getElementById('prof_region_preset');
     if (regSel) {
-        let rHtml = `<option value="">${escapeHtml(t('agro_region_none'))}</option>`;
+        const matchInfo = matchAgroRegionByCoords(f && f.coordinates);
+        const defaultOptLabel = (matchInfo && !matchInfo.matchedRegion)
+            ? t('agro_region_gps_active').replace('{lat}', matchInfo.lat.toFixed(2)).replace('{lng}', matchInfo.lng.toFixed(2))
+            : t('agro_region_none');
+        let rHtml = `<option value="">${escapeHtml(defaultOptLabel)}</option>`;
         AGRO_REGIONS.forEach(r => {
             rHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(1)}°N)</option>`;
         });
         regSel.innerHTML = rHtml;
-        regSel.value = am.region_id || "";
+        if (matchInfo && matchInfo.matchedRegion) {
+            regSel.value = matchInfo.matchedRegion.id;
+        } else if (matchInfo) {
+            regSel.value = "";
+        } else {
+            regSel.value = am.region_id || "";
+        }
     }
 }
 
 function syncAgroProfileUI(f) {
     const am = (f && f.agro_model) || {};
-    const seasonSel = document.getElementById('prof_season');
-    const activeV = getFarmerAgroVariety(f);
-    if (seasonSel) seasonSel.value = am.season || (activeV && activeV.season !== 'all' ? activeV.season : 'boro');
+    const st = resolveFarmerVarietyState(f);
     populateAgroDropdowns();
+
+    const seasonSel = document.getElementById('prof_season');
+    const seasonBasicSel = document.getElementById('prof_season_basic');
     const varSel = document.getElementById('prof_variety_preset');
+    const profVarSel = document.getElementById('prof_variety_select');
+    const profVarInput = document.getElementById('prof_variety');
+    const varlocCustomName = document.getElementById('varloc_custom_name');
     const regSel = document.getElementById('prof_region_preset');
+    const pcEl = document.getElementById('prof_coords');
     const vcEl = document.getElementById('varloc_coords');
     const customBox = document.getElementById('prof_custom_agro_box');
     const customDur = document.getElementById('prof_custom_dur');
     const customPhoto = document.getElementById('prof_custom_photo');
 
-    if (varSel && activeV) varSel.value = activeV.id;
-    if (regSel) regSel.value = am.region_id || "";
-    if (vcEl) vcEl.value = (f && f.coordinates) || "";
+    if (seasonSel) seasonSel.value = st.season;
+    if (seasonBasicSel) seasonBasicSel.value = st.season;
+    if (varSel) varSel.value = st.varlocVarietyId;
+    if (profVarSel) profVarSel.value = st.profileVarietyId;
+
+    const isProfileCustom = (st.profileVarietyId === 'custom');
+    const isVarlocCustom = (st.varlocVarietyId === 'custom');
+    if (profVarInput) {
+        profVarInput.style.display = isProfileCustom ? '' : 'none';
+        profVarInput.value = (f && f.variety) || "";
+    }
+    if (varlocCustomName) {
+        varlocCustomName.value = isVarlocCustom ? ((f && f.variety) || "") : "";
+    }
     if (customDur) customDur.value = am.custom_duration || 145;
     if (customPhoto) customPhoto.value = am.custom_photo || 'none';
-    if (customBox) customBox.style.display = (varSel && varSel.value === 'custom') ? 'flex' : 'none';
+    if (customBox) customBox.style.display = isVarlocCustom ? 'flex' : 'none';
+
+    const isVarLocMode = (currentMode === 'variety_location');
+    const profVarietyGroup = document.getElementById('prof-variety-group');
+    const profCoordsGroup = document.getElementById('prof-coords-group');
+    if (profVarietyGroup) profVarietyGroup.style.display = isVarLocMode ? 'none' : '';
+    if (profCoordsGroup) profCoordsGroup.style.display = isVarLocMode ? 'none' : '';
+
+    const coords = (f && f.coordinates) ? String(f.coordinates).trim() : "";
+    if (pcEl && pcEl.value !== coords) pcEl.value = coords;
+    if (vcEl && vcEl.value !== coords) vcEl.value = coords;
+
+    const matchInfo = matchAgroRegionByCoords(coords);
+    if (regSel) {
+        if (matchInfo && matchInfo.matchedRegion) {
+            regSel.value = matchInfo.matchedRegion.id;
+            if (f && f.agro_model) f.agro_model.region_id = matchInfo.matchedRegion.id;
+        } else if (matchInfo) {
+            regSel.value = "";
+            if (f && f.agro_model) f.agro_model.region_id = "";
+        } else {
+            regSel.value = am.region_id || "";
+        }
+    }
 }
 
 function ensureFarmerAgroModel(f) {
     if (!f.agro_model) {
-        const guessed = guessAgroVarietyFromText(f.variety);
+        const st = resolveFarmerVarietyState(f);
+        const matchInfo = matchAgroRegionByCoords(f.coordinates);
         f.agro_model = {
-            season: guessed ? guessed.season : 'boro',
-            variety_id: guessed ? guessed.id : 'brri_dhan28',
-            region_id: '',
+            season: st.season,
+            variety_id: st.profileVarietyId || '',
+            region_id: (matchInfo && matchInfo.matchedRegion) ? matchInfo.matchedRegion.id : '',
             custom_duration: 145,
             custom_photo: 'none'
         };
@@ -3518,46 +3643,94 @@ function ensureFarmerAgroModel(f) {
     return f.agro_model;
 }
 
-function onAgroSeasonChange() {
+function isBuiltInVarietyLabel(name) {
+    if (!name) return false;
+    const norm = String(name).trim().toLowerCase();
+    return AGRO_VARIETIES.some(v => v.id !== 'custom' && v.label.toLowerCase() === norm);
+}
+
+function applySeasonChange(newSeason, shouldRecalc) {
     const f = farmers[activeIdx];
     if (!f) return;
     const am = ensureFarmerAgroModel(f);
-    am.season = document.getElementById('prof_season').value;
-    const valid = AGRO_VARIETIES.some(v => (v.season === am.season || v.season === 'all') && v.id === am.variety_id);
+    am.season = newSeason || 'boro';
+    const valid = am.variety_id && AGRO_VARIETIES.some(v => (v.season === am.season || v.season === 'all') && v.id === am.variety_id);
     if (!valid) {
         const first = AGRO_VARIETIES.find(v => v.season === am.season);
         am.variety_id = first ? first.id : 'custom';
-        if (first) {
-            f.variety = first.label;
-            document.getElementById('prof_variety').value = first.label;
+        if (first) f.variety = first.label;
+    }
+    syncAgroProfileUI(f);
+    saveToLocal();
+    renderNav();
+    if (shouldRecalc || currentMode === 'variety_location') recalculate('all');
+}
+
+function applyVarietyChange(vid, shouldRecalc) {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const am = ensureFarmerAgroModel(f);
+    am.variety_id = vid || '';
+    if (!vid) {
+        f.variety = '';
+    } else if (vid === 'custom') {
+        if (isBuiltInVarietyLabel(f.variety)) f.variety = '';
+    } else {
+        const vObj = AGRO_VARIETIES.find(v => v.id === vid);
+        if (vObj) {
+            f.variety = vObj.label;
+            if (vObj.season !== 'all') am.season = vObj.season;
         }
     }
     syncAgroProfileUI(f);
     saveToLocal();
-    recalculate('all');
+    renderNav();
+    if (shouldRecalc || currentMode === 'variety_location') {
+        triggerAgroClimateFetch(f);
+        recalculate('all');
+    }
 }
 
-function onAgroVarietyPresetChange() {
+function onProfileSeasonChange() {
+    const el = document.getElementById('prof_season_basic');
+    if (el) applySeasonChange(el.value, false);
+}
+
+function onProfileVarietySelectChange() {
+    const el = document.getElementById('prof_variety_select');
+    if (el) applyVarietyChange(el.value, false);
+}
+
+function onCustomVarietyNameChange(val) {
     const f = farmers[activeIdx];
     if (!f) return;
     const am = ensureFarmerAgroModel(f);
-    const vid = document.getElementById('prof_variety_preset').value;
-    am.variety_id = vid;
-    const vObj = AGRO_VARIETIES.find(v => v.id === vid);
-    if (vObj && vid !== 'custom') {
-        f.variety = vObj.label;
-        document.getElementById('prof_variety').value = vObj.label;
-    }
-    syncAgroProfileUI(f);
+    am.variety_id = 'custom';
+    f.variety = (val || '').trim();
+    const pv = document.getElementById('prof_variety');
+    const vn = document.getElementById('varloc_custom_name');
+    if (pv && pv.value !== f.variety) pv.value = f.variety;
+    if (vn && vn.value !== f.variety) vn.value = f.variety;
     saveToLocal();
-    triggerAgroClimateFetch(f);
-    recalculate('all');
+    renderNav();
+    if (currentMode === 'variety_location') recalculate('all');
+}
+
+function onAgroSeasonChange() {
+    const el = document.getElementById('prof_season');
+    if (el) applySeasonChange(el.value, true);
+}
+
+function onAgroVarietyPresetChange() {
+    const el = document.getElementById('prof_variety_preset');
+    if (el) applyVarietyChange(el.value, true);
 }
 
 function onAgroCustomChange() {
     const f = farmers[activeIdx];
     if (!f) return;
     const am = ensureFarmerAgroModel(f);
+    am.variety_id = 'custom';
     am.custom_duration = parseInt(document.getElementById('prof_custom_dur').value) || 145;
     am.custom_photo = document.getElementById('prof_custom_photo').value || 'none';
     saveToLocal();
@@ -3574,13 +3747,18 @@ function onAgroRegionPresetChange() {
     if (reg) {
         const coords = `${reg.lat.toFixed(4)}, ${reg.lng.toFixed(4)}`;
         f.coordinates = coords;
-        document.getElementById('prof_coords').value = coords;
-        const vcEl = document.getElementById('varloc_coords');
-        if (vcEl) vcEl.value = coords;
         if (typeof fetchWeather === 'function') fetchWeather(coords);
+    } else if (!rid) {
+        const prevMatch = matchAgroRegionByCoords(f.coordinates);
+        if (prevMatch && prevMatch.matchedRegion) {
+            f.coordinates = "";
+            const ww = document.getElementById('weather-widget');
+            if (ww) ww.style.display = 'none';
+        }
     }
+    syncAgroProfileUI(f);
     saveToLocal();
-    triggerAgroClimateFetch(f);
+    if (f.coordinates) triggerAgroClimateFetch(f);
     recalculate('all');
 }
 
