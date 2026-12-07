@@ -3026,21 +3026,45 @@ const AGRO_CONFIG = {
     }
 };
 
+// Reference calibration site (BRRI HQ, Gazipur — Open-Meteo ERA5 2020-2025 6-year mean)
+const AGRO_REF_REGIONS = {
+    gazipur: { id: 'gazipur', lat: 23.99, lng: 90.42,
+      tMean: [17.7, 20.4, 25.4, 28.6, 28.5, 28.6, 28.6, 28.3, 28.3, 26.9, 23.0, 19.2] }
+};
+
 // Built-in monthly normals aligned to Open-Meteo ERA5 2020-2025 (6-year mean)
 // so offline and online Open-Meteo predictions share the same climatological baseline.
 const AGRO_REGIONS = [
-    { id: 'rangpur',    group: 'bd', lat: 25.74, lng: 89.25, name: { en: 'Rangpur (North BD)', bn: 'রংপুর (উত্তর)' },
-      tMean: [16.3, 18.7, 23.7, 26.6, 26.9, 27.8, 28.6, 28.2, 27.9, 26.1, 22.2, 18.4] },
+    // Bangladesh (14 DAE Agricultural Regions)
+    { id: 'dhaka',      group: 'bd', lat: 23.81, lng: 90.41, name: { en: 'Dhaka', bn: 'ঢাকা' },
+      tMean: [18.2, 21.0, 26.0, 29.0, 28.8, 28.8, 28.7, 28.3, 28.5, 27.4, 23.8, 20.0] },
     { id: 'mymensingh', group: 'bd', lat: 24.75, lng: 90.41, name: { en: 'Mymensingh', bn: 'ময়মনসিংহ' },
       tMean: [17.3, 19.6, 24.1, 27.3, 27.4, 27.8, 28.4, 28.1, 28.1, 26.5, 22.7, 18.9] },
-    { id: 'rajshahi',   group: 'bd', lat: 24.37, lng: 88.60, name: { en: 'Rajshahi (NW BD)', bn: 'রাজশাহী (উত্তর-পশ্চিম)' },
-      tMean: [17.1, 20.0, 25.3, 29.3, 28.8, 29.5, 28.9, 28.5, 28.5, 27.2, 23.0, 19.0] },
-    { id: 'gazipur',    group: 'bd', lat: 23.99, lng: 90.42, name: { en: 'Gazipur / Dhaka', bn: 'গাজীপুর / ঢাকা' },
-      tMean: [17.7, 20.4, 25.4, 28.6, 28.5, 28.6, 28.6, 28.3, 28.3, 26.9, 23.0, 19.2] },
-    { id: 'cumilla',    group: 'bd', lat: 23.46, lng: 91.18, name: { en: 'Cumilla (East BD)', bn: 'কুমিল্লা (পূর্ব)' },
-      tMean: [18.1, 20.9, 25.7, 28.6, 28.6, 28.2, 28.3, 27.8, 28.0, 26.9, 23.2, 19.4] },
-    { id: 'barishal',   group: 'bd', lat: 22.70, lng: 90.35, name: { en: 'Barishal (South BD)', bn: 'বরিশাল (দক্ষিণ)' },
+    { id: 'faridpur',   group: 'bd', lat: 23.61, lng: 89.84, name: { en: 'Faridpur', bn: 'ফরিদপুর' },
+      tMean: [17.8, 20.8, 25.8, 28.8, 28.5, 28.7, 28.5, 28.1, 28.2, 27.1, 23.3, 19.4] },
+    { id: 'jashore',    group: 'bd', lat: 23.17, lng: 89.21, name: { en: 'Jashore', bn: 'যশোর' },
+      tMean: [18.0, 21.1, 25.8, 29.0, 28.9, 29.2, 28.6, 28.1, 28.0, 26.9, 23.2, 19.4] },
+    { id: 'khulna',     group: 'bd', lat: 22.85, lng: 89.54, name: { en: 'Khulna', bn: 'খুলনা' },
+      tMean: [18.5, 21.5, 26.3, 29.2, 29.0, 29.1, 28.5, 28.1, 28.1, 27.1, 23.4, 19.8] },
+    { id: 'barishal',   group: 'bd', lat: 22.70, lng: 90.35, name: { en: 'Barishal', bn: 'বরিশাল' },
       tMean: [18.8, 21.7, 26.2, 28.9, 28.9, 28.6, 28.2, 27.9, 28.0, 27.3, 23.6, 20.0] },
+    { id: 'rajshahi',   group: 'bd', lat: 24.37, lng: 88.60, name: { en: 'Rajshahi', bn: 'রাজশাহী' },
+      tMean: [17.1, 20.0, 25.3, 29.3, 28.8, 29.5, 28.9, 28.5, 28.5, 27.2, 23.0, 19.0] },
+    { id: 'bogura',     group: 'bd', lat: 24.85, lng: 89.37, name: { en: 'Bogura', bn: 'বগুড়া' },
+      tMean: [16.7, 19.4, 24.2, 27.7, 28.0, 28.8, 28.9, 28.5, 28.2, 26.7, 22.6, 18.6] },
+    { id: 'rangpur',    group: 'bd', lat: 25.74, lng: 89.25, name: { en: 'Rangpur', bn: 'রংপুর' },
+      tMean: [16.3, 18.7, 23.7, 26.6, 26.9, 27.8, 28.6, 28.2, 27.9, 26.1, 22.2, 18.4] },
+    { id: 'dinajpur',   group: 'bd', lat: 25.63, lng: 88.64, name: { en: 'Dinajpur', bn: 'দিনাজপুর' },
+      tMean: [16.1, 19.0, 24.1, 27.2, 27.4, 28.3, 28.7, 28.3, 28.1, 26.2, 22.2, 18.3] },
+    { id: 'cumilla',    group: 'bd', lat: 23.46, lng: 91.18, name: { en: 'Cumilla', bn: 'কুমিল্লা' },
+      tMean: [18.1, 20.9, 25.7, 28.6, 28.6, 28.2, 28.3, 27.8, 28.0, 26.9, 23.2, 19.4] },
+    { id: 'sylhet',     group: 'bd', lat: 24.89, lng: 91.87, name: { en: 'Sylhet', bn: 'সিলেট' },
+      tMean: [17.7, 19.6, 23.4, 25.7, 26.9, 27.2, 28.1, 27.8, 28.2, 26.7, 23.2, 19.4] },
+    { id: 'chattogram', group: 'bd', lat: 22.36, lng: 91.78, name: { en: 'Chattogram', bn: 'চট্টগ্রাম' },
+      tMean: [19.4, 21.5, 25.9, 28.3, 28.4, 27.6, 27.6, 27.3, 27.7, 27.5, 24.5, 20.8] },
+    { id: 'rangamati',  group: 'bd', lat: 22.65, lng: 92.18, name: { en: 'Rangamati', bn: 'রাঙামাটি' },
+      tMean: [19.6, 21.5, 25.6, 28.2, 28.3, 27.3, 27.3, 26.9, 27.5, 27.4, 24.7, 21.1] },
+    // Japan
     { id: 'niigata',    group: 'jp', lat: 37.92, lng: 139.04, name: { en: 'Niigata (Japan)', bn: 'নিগাতা (জাপান)' },
       tMean: [3.6, 4.0, 7.3, 11.2, 16.2, 21.2, 25.7, 27.4, 24.1, 17.2, 11.9, 6.1] },
     { id: 'tsukuba',    group: 'jp', lat: 36.08, lng: 140.11, name: { en: 'Tsukuba (Japan)', bn: 'সুকুবা (জাপান)' },
@@ -3206,7 +3230,7 @@ const agroTargetCache = {};
 function calibrateAgroVarietyTarget(variety) {
     const cacheKey = `${variety.id}_${variety.headingDas}_${variety.photo}_${variety.refRegion}_${variety.refSow}`;
     if (agroTargetCache[cacheKey]) return agroTargetCache[cacheKey];
-    const refReg = AGRO_REGIONS.find(r => r.id === variety.refRegion) || AGRO_REGIONS[3];
+    const refReg = AGRO_REF_REGIONS[variety.refRegion] || AGRO_REGIONS.find(r => r.id === variety.refRegion) || AGRO_REF_REGIONS.gazipur;
     const refSow = parseAgroISO(`2026-${variety.refSow}`);
     const sim = (candTarget) => {
         let cumGdd = 0;
@@ -3270,7 +3294,8 @@ function parseFarmerCoords(f) {
         if (!isNaN(lat) && !isNaN(lng)) return { lat, lng, isDefault: false };
     }
     if (f && f.agro_model && f.agro_model.region_id) {
-        const r = AGRO_REGIONS.find(x => x.id === f.agro_model.region_id);
+        const rid = f.agro_model.region_id === 'gazipur' ? 'dhaka' : f.agro_model.region_id;
+        const r = AGRO_REGIONS.find(x => x.id === rid) || AGRO_REF_REGIONS[f.agro_model.region_id];
         if (r) return { lat: r.lat, lng: r.lng, isDefault: false };
     }
     return { lat: 23.99, lng: 90.42, isDefault: true };
@@ -3569,16 +3594,27 @@ function populateAgroDropdowns() {
             ? t('agro_region_gps_active').replace('{lat}', matchInfo.lat.toFixed(2)).replace('{lng}', matchInfo.lng.toFixed(2))
             : t('agro_region_none');
         let rHtml = `<option value="">${escapeHtml(defaultOptLabel)}</option>`;
-        AGRO_REGIONS.forEach(r => {
-            rHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(1)}°N)</option>`;
+        const bdRegs = AGRO_REGIONS.filter(r => r.group === 'bd');
+        const jpRegs = AGRO_REGIONS.filter(r => r.group === 'jp');
+        const bdLabel = currentLang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh';
+        const jpLabel = currentLang === 'bn' ? 'জাপান' : 'Japan';
+        rHtml += `<optgroup label="${escapeHtml(bdLabel)}">`;
+        bdRegs.forEach(r => {
+            rHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(2)}°N, ${r.lng.toFixed(2)}°E)</option>`;
         });
+        rHtml += `</optgroup><optgroup label="${escapeHtml(jpLabel)}">`;
+        jpRegs.forEach(r => {
+            rHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(2)}°N, ${r.lng.toFixed(2)}°E)</option>`;
+        });
+        rHtml += `</optgroup>`;
         regSel.innerHTML = rHtml;
         if (matchInfo && matchInfo.matchedRegion) {
             regSel.value = matchInfo.matchedRegion.id;
         } else if (matchInfo) {
             regSel.value = "";
         } else {
-            regSel.value = am.region_id || "";
+            const savedRid = am.region_id === 'gazipur' ? 'dhaka' : (am.region_id || "");
+            regSel.value = savedRid;
         }
     }
 }
@@ -3638,7 +3674,7 @@ function syncAgroProfileUI(f) {
             regSel.value = "";
             if (f && f.agro_model) f.agro_model.region_id = "";
         } else {
-            regSel.value = am.region_id || "";
+            regSel.value = am.region_id === 'gazipur' ? 'dhaka' : (am.region_id || "");
         }
     }
 }
