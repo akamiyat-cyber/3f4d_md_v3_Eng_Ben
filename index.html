@@ -677,10 +677,28 @@
         .agro-diff-badge.earlier { background: #ffedd5; color: #c2410c; }
         .agro-diff-badge.same { background: #e2e8f0; color: #475569; }
 
+        /* Quick Start onboarding card (shown only when farmer has no Sowing/TP date yet) */
+        .quick-start-wrap { padding: 14px 18px 0; }
+        .quick-start-card { background: var(--bg-surface); border: 1.5px solid var(--brand-primary); border-left: 4px solid var(--brand-primary); border-radius: var(--radius-lg); box-shadow: 0 4px 14px rgba(11, 110, 79, 0.08); overflow: hidden; }
+        .qs-header { background: var(--brand-tint); border-bottom: 1px solid var(--brand-border); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .qs-badge { display: inline-flex; align-items: center; background: var(--brand-primary); color: #ffffff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; }
+        .qs-title { font-weight: 700; font-size: 0.92rem; color: var(--text-primary); }
+        .qs-mode-pills { display: inline-flex; gap: 4px; background: rgba(255,255,255,0.75); border: 1px solid var(--brand-border); border-radius: var(--radius-sm); padding: 2px; }
+        .qs-mode-pill { border: none; background: transparent; color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease; }
+        .qs-mode-pill.active { background: var(--brand-primary); color: #ffffff; }
+        .qs-body { padding: 14px 16px; }
+        .qs-subtitle { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 12px; }
+        .qs-step-card { background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 11px 13px; height: 100%; }
+        .qs-step-card.qs-date-card { background: var(--brand-tint); border: 1.5px solid var(--brand-border); }
+        .qs-step-title { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .qs-req-tag { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--brand-primary); color: #ffffff; }
+        .qs-opt-tag { font-size: 0.65rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--bg-muted); color: var(--text-muted); }
+
         @media (max-width: 767.98px) {
             .config-panel { max-height: none; padding: 12px 12px 4px; }
             .main-panel { padding: 8px 12px 24px; }
             .header-section { padding: 8px 12px 6px; }
+            .quick-start-wrap { padding: 10px 12px 0; }
         }
 
     </style>
@@ -807,6 +825,7 @@
 </div>
 
 <div class="container-fluid">
+    <div id="quick-start-container" style="display: none;"></div>
     <div class="row">
         <div class="col-md-4 config-panel" id="tour-step-1">
             <div class="card">
@@ -1797,7 +1816,23 @@ const TRANSLATIONS = {
         agro_reason_same: "Local temperature (avg {avgT}°C) closely matches the reference baseline.",
         agro_reason_photo: " Daylength response at {lat}°N is also applied.",
         agro_reason_yp: "Locked to field-observed Young Panicle ({yp}) for PI flooding & 3F4D start.",
-        agro_default_loc_note: " (Using Gazipur baseline — set Region or GPS for local climate)"
+        agro_default_loc_note: " (Using Gazipur baseline — set Region or GPS for local climate)",
+        // --- Quick Start onboarding card ---
+        qs_badge: "Start Here",
+        qs_title: "Quick Setup — Create Irrigation Schedule",
+        qs_sub_simple: "Enter Sowing or Transplanting date below to generate your 3F4D+MD schedule automatically.",
+        qs_sub_varloc: "Select Season, Rice Variety & Region (or GPS), then enter Sowing or Transplanting date for a local climate-adjusted schedule.",
+        qs_sub_prof: "Enter Sowing or Transplanting date below to generate the full schedule (with Pitan, PI check, SMS/WhatsApp & Summary map).",
+        qs_step_profile: "1. Farmer & Field",
+        qs_step_varloc: "2. Variety & Location",
+        qs_step_dates_2: "2. Sowing or Transplanting Date",
+        qs_step_dates_3: "3. Sowing or Transplanting Date",
+        qs_required: "Required",
+        qs_optional: "Optional",
+        qs_date_hint: "Enter just ONE date — the other is calculated automatically.",
+        qs_create_btn: "Create Schedule →",
+        qs_gps_set: "GPS set",
+        qs_empty_table: "Enter Sowing or Transplanting date above to generate the schedule."
     },
     bn: {
         title: "৩এফ৪ডি+এমডি প্রো",
@@ -1963,7 +1998,23 @@ const TRANSLATIONS = {
         agro_reason_same: "স্থানীয় তাপমাত্রা (গড় {avgT}°C) আদর্শ মানের কাছাকাছি রয়েছে।",
         agro_reason_photo: " {lat}°N অক্ষাংশে দিনের দৈর্ঘ্যের প্রভাবও হিসাব করা হয়েছে।",
         agro_reason_yp: "মাঠে কচি শীষ দেখার তারিখ ({yp}) অনুযায়ী প্লাবন ও ৩এফ৪ডি ঠিক করা হয়েছে।",
-        agro_default_loc_note: " (গাজীপুর আদর্শ মান ব্যবহৃত — স্থানীয় তাপমাত্রার জন্য অঞ্চল বা GPS দিন)"
+        agro_default_loc_note: " (গাজীপুর আদর্শ মান ব্যবহৃত — স্থানীয় তাপমাত্রার জন্য অঞ্চল বা GPS দিন)",
+        // --- Quick Start onboarding card ---
+        qs_badge: "এখান থেকে শুরু করুন",
+        qs_title: "দ্রুত সেটআপ — সেচ সময়সূচী তৈরি করুন",
+        qs_sub_simple: "আপনার ৩এফ৪ডি+এমডি সময়সূচী স্বয়ংক্রিয়ভাবে তৈরি করতে নিচে বপন বা চারা রোপণের তারিখ দিন।",
+        qs_sub_varloc: "মৌসুম, ধানের জাত ও এলাকা (বা GPS) নির্বাচন করে বপন বা চারা রোপণের তারিখ দিন।",
+        qs_sub_prof: "সম্পূর্ণ সময়সূচী (পিতান, শীষ পরীক্ষা, SMS/WhatsApp ও ম্যাপসহ) তৈরি করতে নিচে বপন বা চারা রোপণের তারিখ দিন।",
+        qs_step_profile: "১. কৃষক ও জমি",
+        qs_step_varloc: "২. ধানের জাত ও এলাকা",
+        qs_step_dates_2: "২. বপন বা চারা রোপণের তারিখ",
+        qs_step_dates_3: "৩. বপন বা চারা রোপণের তারিখ",
+        qs_required: "আবশ্যক",
+        qs_optional: "ঐচ্ছিক",
+        qs_date_hint: "যেকোনো একটি তারিখ দিন — অন্যটি স্বয়ংক্রিয়ভাবে হিসাব হবে।",
+        qs_create_btn: "সময়সূচী তৈরি করুন →",
+        qs_gps_set: "GPS সেট",
+        qs_empty_table: "সময়সূচী তৈরি করতে উপরে বপন বা চারা রোপণের তারিখ দিন।"
     }
 };
 
@@ -4048,6 +4099,336 @@ function renderAgroPanel() {
     renderAgroClimateChart(res);
 }
 
+// ============================================================================
+// --- Quick Start Onboarding Card (All Modes: Simple / Variety×Location / Pro) ---
+// ============================================================================
+let qsDraft = { farmerId: null, sowing: '', tp: '', sowingManual: false, tpManual: false };
+
+function getQuickStartTpAge(f) {
+    if (currentMode === 'variety_location' && typeof getFarmerAgroVariety === 'function') {
+        const v = getFarmerAgroVariety(f);
+        if (v && v.tpAge) return v.tpAge;
+    }
+    return 35;
+}
+
+function renderQuickStartPanel() {
+    const container = document.getElementById('quick-start-container');
+    const f = farmers[activeIdx];
+    if (!container) return;
+    if (!f) {
+        container.innerHTML = '';
+        container.style.display = 'none';
+        return;
+    }
+
+    const hasScheduleDates = !!(f.dates && (f.dates.sowing || f.dates.tp));
+    if (hasScheduleDates) {
+        if (qsDraft.farmerId === f.id) {
+            qsDraft = { farmerId: null, sowing: '', tp: '', sowingManual: false, tpManual: false };
+        }
+        container.innerHTML = '';
+        container.style.display = 'none';
+        return;
+    }
+
+    if (qsDraft.farmerId !== f.id) {
+        qsDraft = { farmerId: f.id, sowing: '', tp: '', sowingManual: false, tpManual: false };
+    }
+
+    const isVarLoc = (currentMode === 'variety_location');
+    const isProf = (currentMode === 'professional');
+    const subKey = isVarLoc ? 'qs_sub_varloc' : (isProf ? 'qs_sub_prof' : 'qs_sub_simple');
+    const dateStepTitle = isVarLoc ? t('qs_step_dates_3') : t('qs_step_dates_2');
+
+    const st = resolveFarmerVarietyState(f);
+    const am = f.agro_model || {};
+    const season = st.season || 'boro';
+
+    const seasonOptsHtml = buildAgroSeasonOptionsHtml();
+    const varietyOptsHtml = buildAgroVarietyOptionsHtml(season, !isVarLoc);
+    const selectedVarId = isVarLoc ? st.varlocVarietyId : st.profileVarietyId;
+    const isCustomVar = selectedVarId === 'custom';
+
+    // Region options for Variety x Location mode
+    const matchInfo = matchAgroRegionByCoords(f.coordinates);
+    const defaultRegLabel = (matchInfo && !matchInfo.matchedRegion)
+        ? t('agro_region_gps_active').replace('{lat}', matchInfo.lat.toFixed(2)).replace('{lng}', matchInfo.lng.toFixed(2))
+        : t('agro_region_none');
+    const bdRegs = AGRO_REGIONS.filter(r => r.group === 'bd');
+    const jpRegs = AGRO_REGIONS.filter(r => r.group === 'jp');
+    const bdLabel = currentLang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh';
+    const jpLabel = currentLang === 'bn' ? 'জাপান' : 'Japan';
+    let regOptsHtml = `<option value="">${escapeHtml(defaultRegLabel)}</option><optgroup label="${escapeHtml(bdLabel)}">`;
+    bdRegs.forEach(r => {
+        regOptsHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(2)}°N, ${r.lng.toFixed(2)}°E)</option>`;
+    });
+    regOptsHtml += `</optgroup><optgroup label="${escapeHtml(jpLabel)}">`;
+    jpRegs.forEach(r => {
+        regOptsHtml += `<option value="${r.id}">${escapeHtml(r.name[currentLang] || r.name.en)} (${r.lat.toFixed(2)}°N, ${r.lng.toFixed(2)}°E)</option>`;
+    });
+    regOptsHtml += `</optgroup>`;
+    const selectedRegId = (matchInfo && matchInfo.matchedRegion)
+        ? matchInfo.matchedRegion.id
+        : (matchInfo ? '' : (am.region_id === 'gazipur' ? 'dhaka' : (am.region_id || '')));
+
+    const sowBen = qsDraft.sowing ? getBengaliDate(qsDraft.sowing) : '';
+    const tpBen = qsDraft.tp ? getBengaliDate(qsDraft.tp) : '';
+    const canSubmit = !!(qsDraft.sowing || qsDraft.tp);
+    const coordsSet = !!(f.coordinates && String(f.coordinates).trim());
+
+    const step1ColClass = isVarLoc ? 'col-lg-3 col-md-6' : 'col-lg-5 col-md-6';
+    const step2ColClass = 'col-lg-4 col-md-6';
+    const dateColClass = isVarLoc ? 'col-lg-5 col-md-12' : 'col-lg-7 col-md-6';
+
+    const varlocStepHtml = isVarLoc ? `
+        <div class="${step2ColClass}">
+            <div class="qs-step-card">
+                <div class="qs-step-title">
+                    <span>${escapeHtml(t('qs_step_varloc'))}</span>
+                </div>
+                <div class="row g-2">
+                    <div class="col-5">
+                        <label class="small fw-bold mb-1" for="qs_season">${escapeHtml(t('agro_season'))}</label>
+                        <select id="qs_season" class="form-select form-select-sm" onchange="onQsSeasonChange(this.value)">${seasonOptsHtml}</select>
+                    </div>
+                    <div class="col-7">
+                        <label class="small fw-bold mb-1" for="qs_variety">${escapeHtml(t('lbl_variety'))}</label>
+                        <select id="qs_variety" class="form-select form-select-sm" onchange="onQsVarietyChange(this.value)">${varietyOptsHtml}</select>
+                    </div>
+                    ${isCustomVar ? `
+                    <div class="col-6">
+                        <label class="small fw-bold mb-1" for="qs_custom_dur" style="font-size:0.72rem;">${escapeHtml(t('agro_custom_dur'))}</label>
+                        <input type="number" id="qs_custom_dur" class="form-control form-control-sm" min="95" max="185" value="${parseInt(am.custom_duration) || 145}" onchange="onQsCustomChange()">
+                    </div>
+                    <div class="col-6">
+                        <label class="small fw-bold mb-1" for="qs_custom_photo" style="font-size:0.72rem;">${escapeHtml(t('agro_custom_photo'))}</label>
+                        <select id="qs_custom_photo" class="form-select form-select-sm" onchange="onQsCustomChange()">
+                            <option value="none" ${(am.custom_photo || 'none') === 'none' ? 'selected' : ''}>None (Boro)</option>
+                            <option value="weak" ${am.custom_photo === 'weak' ? 'selected' : ''}>Weak</option>
+                            <option value="strong" ${am.custom_photo === 'strong' ? 'selected' : ''}>Strong (Aman)</option>
+                        </select>
+                    </div>` : ''}
+                    <div class="col-12">
+                        <label class="small fw-bold mb-1" for="qs_region">${escapeHtml(t('agro_location'))}</label>
+                        <div class="input-group input-group-sm">
+                            <select id="qs_region" class="form-select form-select-sm" onchange="onQsRegionChange(this.value)">${regOptsHtml}</select>
+                            <button class="btn btn-outline-secondary" type="button" onclick="getGPS()" title="Get GPS">📍</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>` : '';
+
+    const basicVarietyRow = !isVarLoc ? `
+        <div class="col-12">
+            <label class="small fw-bold mb-1" for="qs_variety">${escapeHtml(t('lbl_variety'))}</label>
+            <div class="d-flex gap-2 align-items-center">
+                <select id="qs_variety" class="form-select form-select-sm" onchange="onQsVarietyChange(this.value)">${varietyOptsHtml}</select>
+                ${isProf ? `<button class="btn btn-sm ${coordsSet ? 'btn-outline-success' : 'btn-outline-secondary'}" type="button" onclick="getGPS()" style="white-space:nowrap;" title="Get GPS">📍 ${coordsSet ? escapeHtml(t('qs_gps_set')) : 'GPS'}</button>` : ''}
+            </div>
+        </div>` : '';
+
+    container.innerHTML = `<div class="quick-start-wrap">
+        <div class="quick-start-card">
+            <div class="qs-header">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="qs-badge">${escapeHtml(t('qs_badge'))}</span>
+                    <span class="qs-title">${escapeHtml(t('qs_title'))}</span>
+                </div>
+                <div class="qs-mode-pills" role="group" aria-label="Mode">
+                    <button type="button" class="qs-mode-pill ${currentMode === 'simple' ? 'active' : ''}" onclick="changeMode('simple')">${escapeHtml(t('mode_simple'))}</button>
+                    <button type="button" class="qs-mode-pill ${currentMode === 'variety_location' ? 'active' : ''}" onclick="changeMode('variety_location')">${escapeHtml(t('mode_varloc'))}</button>
+                    <button type="button" class="qs-mode-pill ${currentMode === 'professional' ? 'active' : ''}" onclick="changeMode('professional')">${escapeHtml(t('mode_prof'))}</button>
+                </div>
+            </div>
+            <div class="qs-body">
+                <div class="qs-subtitle">${escapeHtml(t(subKey))}</div>
+                <div class="row g-2">
+                    <div class="${step1ColClass}">
+                        <div class="qs-step-card">
+                            <div class="qs-step-title">
+                                <span>${escapeHtml(t('qs_step_profile'))}</span>
+                                <span class="qs-opt-tag">${escapeHtml(t('qs_optional'))}</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="small fw-bold mb-1" for="qs_name">${escapeHtml(t('lbl_name'))}</label>
+                                    <input type="text" id="qs_name" class="form-control form-control-sm" value="${escapeHtml(f.name || '')}" onchange="onQsProfileChange()">
+                                </div>
+                                <div class="col-6">
+                                    <label class="small fw-bold mb-1" for="qs_village">${escapeHtml(t('lbl_village'))}</label>
+                                    <input type="text" id="qs_village" class="form-control form-control-sm" value="${escapeHtml(f.village || '')}" onchange="onQsProfileChange()">
+                                </div>
+                                ${basicVarietyRow}
+                            </div>
+                        </div>
+                    </div>
+                    ${varlocStepHtml}
+                    <div class="${dateColClass}">
+                        <div class="qs-step-card qs-date-card">
+                            <div class="qs-step-title">
+                                <span>${escapeHtml(dateStepTitle)}</span>
+                                <span class="qs-req-tag">${escapeHtml(t('qs_required'))}</span>
+                            </div>
+                            <div class="small text-muted mb-2" style="font-size:0.74rem;">${escapeHtml(t('qs_date_hint'))}</div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-sm-4 col-6">
+                                    <label class="small fw-bold mb-1" for="qs_sowing">${escapeHtml(t('sowing'))}</label>
+                                    <input type="date" id="qs_sowing" class="form-control form-control-sm" value="${escapeHtml(qsDraft.sowing)}" onchange="onQsDateChange('sowing', this.value)">
+                                    <div id="qs_sowing_ben" class="small text-muted mt-1" style="font-size:0.7rem; min-height:1em;">${escapeHtml(sowBen)}</div>
+                                </div>
+                                <div class="col-sm-4 col-6">
+                                    <label class="small fw-bold mb-1" for="qs_tp">${escapeHtml(t('tp'))}</label>
+                                    <input type="date" id="qs_tp" class="form-control form-control-sm" value="${escapeHtml(qsDraft.tp)}" onchange="onQsDateChange('tp', this.value)">
+                                    <div id="qs_tp_ben" class="small text-muted mt-1" style="font-size:0.7rem; min-height:1em;">${escapeHtml(tpBen)}</div>
+                                </div>
+                                <div class="col-sm-4 col-12 d-grid">
+                                    <button type="button" id="qs_submit_btn" class="btn btn-primary btn-sm fw-bold py-2" ${canSubmit ? '' : 'disabled'} onclick="applyQuickStart()">${escapeHtml(t('qs_create_btn'))}</button>
+                                    <div style="min-height:1em;" class="mt-1"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    container.style.display = 'block';
+
+    const qsSeasonEl = document.getElementById('qs_season');
+    if (qsSeasonEl) qsSeasonEl.value = season;
+    const qsVarEl = document.getElementById('qs_variety');
+    if (qsVarEl) qsVarEl.value = selectedVarId;
+    const qsRegEl = document.getElementById('qs_region');
+    if (qsRegEl) qsRegEl.value = selectedRegId;
+}
+
+function onQsProfileChange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const nameEl = document.getElementById('qs_name');
+    const villEl = document.getElementById('qs_village');
+    if (nameEl) {
+        f.name = nameEl.value.trim() || f.name;
+        const pName = document.getElementById('prof_name');
+        if (pName) pName.value = f.name;
+    }
+    if (villEl) {
+        f.village = villEl.value.trim();
+        const pVill = document.getElementById('prof_village');
+        if (pVill) pVill.value = f.village;
+    }
+    saveToLocal();
+    renderNav();
+}
+
+function onQsSeasonChange(val) {
+    applySeasonChange(val, true);
+}
+
+function onQsVarietyChange(val) {
+    applyVarietyChange(val, true);
+}
+
+function onQsRegionChange(val) {
+    const regSel = document.getElementById('prof_region_preset');
+    if (regSel) regSel.value = val;
+    onAgroRegionPresetChange();
+}
+
+function onQsCustomChange() {
+    const durEl = document.getElementById('qs_custom_dur');
+    const photoEl = document.getElementById('qs_custom_photo');
+    const pDur = document.getElementById('prof_custom_dur');
+    const pPhoto = document.getElementById('prof_custom_photo');
+    if (durEl && pDur) pDur.value = durEl.value;
+    if (photoEl && pPhoto) pPhoto.value = photoEl.value;
+    onAgroCustomChange();
+}
+
+function onQsDateChange(which, val) {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    qsDraft.farmerId = f.id;
+    const tpAge = getQuickStartTpAge(f);
+    if (which === 'sowing') {
+        qsDraft.sowing = val || '';
+        qsDraft.sowingManual = !!val;
+        if (val) {
+            qsDraft.tp = formatDateISO(addDays(new Date(val + 'T00:00:00'), tpAge));
+            qsDraft.tpManual = false;
+        } else if (!qsDraft.tpManual) {
+            qsDraft.tp = '';
+        }
+    } else if (which === 'tp') {
+        qsDraft.tp = val || '';
+        qsDraft.tpManual = !!val;
+        if (val && !qsDraft.sowingManual) {
+            qsDraft.sowing = formatDateISO(addDays(new Date(val + 'T00:00:00'), -tpAge));
+        } else if (!val && !qsDraft.sowingManual) {
+            qsDraft.sowing = '';
+        }
+    }
+    const sowEl = document.getElementById('qs_sowing');
+    const tpEl = document.getElementById('qs_tp');
+    const sowBenEl = document.getElementById('qs_sowing_ben');
+    const tpBenEl = document.getElementById('qs_tp_ben');
+    const btn = document.getElementById('qs_submit_btn');
+    if (sowEl && sowEl.value !== qsDraft.sowing) sowEl.value = qsDraft.sowing;
+    if (tpEl && tpEl.value !== qsDraft.tp) tpEl.value = qsDraft.tp;
+    if (sowBenEl) sowBenEl.innerText = qsDraft.sowing ? getBengaliDate(qsDraft.sowing) : '';
+    if (tpBenEl) tpBenEl.innerText = qsDraft.tp ? getBengaliDate(qsDraft.tp) : '';
+    if (btn) btn.disabled = !(qsDraft.sowing || qsDraft.tp);
+}
+
+function applyQuickStart() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const sowVal = (document.getElementById('qs_sowing') ? document.getElementById('qs_sowing').value : qsDraft.sowing) || '';
+    const tpVal = (document.getElementById('qs_tp') ? document.getElementById('qs_tp').value : qsDraft.tp) || '';
+    if (!sowVal && !tpVal) return;
+
+    onQsProfileChange();
+    if (!f.dates) f.dates = {};
+    if (!f.manualKeys) f.manualKeys = [];
+
+    const dateSowEl = document.getElementById('date_sowing');
+    const dateTpEl = document.getElementById('date_tp');
+
+    if (qsDraft.sowingManual || (sowVal && !qsDraft.tpManual)) {
+        f.dates.sowing = sowVal;
+        if (dateSowEl) dateSowEl.value = sowVal;
+        if (!f.manualKeys.includes('sowing')) f.manualKeys.push('sowing');
+        if (qsDraft.tpManual && tpVal) {
+            f.dates.tp = tpVal;
+            if (dateTpEl) dateTpEl.value = tpVal;
+            if (!f.manualKeys.includes('tp')) f.manualKeys.push('tp');
+        } else {
+            f.manualKeys = f.manualKeys.filter(k => k !== 'tp');
+            if (dateTpEl) dateTpEl.value = '';
+        }
+    } else if (tpVal) {
+        f.dates.tp = tpVal;
+        if (dateTpEl) dateTpEl.value = tpVal;
+        if (!f.manualKeys.includes('tp')) f.manualKeys.push('tp');
+        f.manualKeys = f.manualKeys.filter(k => k !== 'sowing');
+        if (dateSowEl) dateSowEl.value = '';
+    }
+
+    qsDraft = { farmerId: null, sowing: '', tp: '', sowingManual: false, tpManual: false };
+    saveToLocal();
+    if (currentMode === 'variety_location' && f.coordinates && typeof triggerAgroClimateFetch === 'function') {
+        triggerAgroClimateFetch(f);
+    }
+    recalculate('all');
+
+    const scheduleCard = document.getElementById('tour-step-3');
+    if (scheduleCard && typeof window !== 'undefined' && window.innerWidth < 768 && typeof scheduleCard.scrollIntoView === 'function') {
+        setTimeout(() => scheduleCard.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+    }
+}
+
 function refreshViews() {
     if(!farmers[activeIdx]) return;
     const f = farmers[activeIdx];
@@ -4165,7 +4546,11 @@ function refreshViews() {
         }
         tbody.innerHTML += `<tr class="${rowClass}"><td>${t(k.id)}${warningText}${actionsHtml}</td><td class="fw-bold text-end">${val}<br><small class="text-secondary" style="font-size:0.75em;">${benDate}</small>${calcInfo}</td><td class="text-center"><input type="checkbox" class="form-check-input" ${isDone ? 'checked' : ''} onchange="toggleComplete('${k.id}')"></td></tr>`;
     });
+    if (tableItems.length === 0 && !(f.use_yp && f.dates['yp'])) {
+        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4 small">${escapeHtml(t('qs_empty_table'))}</td></tr>`;
+    }
     if(calendar) { calendar.removeAllEvents(); calendar.addEventSource(events); }
+    renderQuickStartPanel();
     renderBehaviorPanel();
     renderAgroPanel();
     renderPercolationPanel();
