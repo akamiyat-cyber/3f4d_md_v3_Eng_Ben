@@ -679,20 +679,22 @@
 
         /* Quick Start onboarding card (shown only when farmer has no Sowing/TP date yet) */
         .quick-start-wrap { padding: 14px 18px 0; }
-        .quick-start-card { background: var(--bg-surface); border: 1.5px solid var(--brand-primary); border-left: 4px solid var(--brand-primary); border-radius: var(--radius-lg); box-shadow: 0 4px 14px rgba(11, 110, 79, 0.08); overflow: hidden; }
-        .qs-header { background: var(--brand-tint); border-bottom: 1px solid var(--brand-border); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-        .qs-badge { display: inline-flex; align-items: center; background: var(--brand-primary); color: #ffffff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; }
+        .quick-start-card { background: var(--bg-surface); border: 1.5px solid #dc2626; border-left: 4px solid #dc2626; border-radius: var(--radius-lg); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.10); overflow: hidden; }
+        .qs-header { background: #fef2f2; border-bottom: 1px solid #fecaca; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .qs-badge { display: inline-flex; align-items: center; background: #dc2626; color: #ffffff; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; }
         .qs-title { font-weight: 700; font-size: 0.92rem; color: var(--text-primary); }
-        .qs-mode-pills { display: inline-flex; gap: 4px; background: rgba(255,255,255,0.75); border: 1px solid var(--brand-border); border-radius: var(--radius-sm); padding: 2px; }
+        .qs-mode-pills { display: inline-flex; gap: 4px; background: rgba(255,255,255,0.85); border: 1px solid #fca5a5; border-radius: var(--radius-sm); padding: 2px; }
         .qs-mode-pill { border: none; background: transparent; color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease; }
-        .qs-mode-pill.active { background: var(--brand-primary); color: #ffffff; }
+        .qs-mode-pill.active { background: #dc2626; color: #ffffff; }
         .qs-body { padding: 14px 16px; }
         .qs-subtitle { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 12px; }
         .qs-step-card { background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 11px 13px; height: 100%; }
-        .qs-step-card.qs-date-card { background: var(--brand-tint); border: 1.5px solid var(--brand-border); }
+        .qs-step-card.qs-date-card { background: #fef2f2; border: 1.5px solid #fca5a5; }
         .qs-step-title { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        .qs-req-tag { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--brand-primary); color: #ffffff; }
+        .qs-req-tag { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #dc2626; color: #ffffff; }
         .qs-opt-tag { font-size: 0.65rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--bg-muted); color: var(--text-muted); }
+        #qs_submit_btn { background-color: #dc2626; border-color: #dc2626; }
+        #qs_submit_btn:hover:not(:disabled) { background-color: #b91c1c; border-color: #b91c1c; }
 
         @media (max-width: 767.98px) {
             .config-panel { max-height: none; padding: 12px 12px 4px; }
