@@ -693,6 +693,18 @@
         .qs-step-title { font-size: 0.78rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
         .qs-req-tag { font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #dc2626; color: #ffffff; }
         .qs-opt-tag { font-size: 0.65rem; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--bg-muted); color: var(--text-muted); }
+
+        /* Excel 1_Settings (C31:C44) helper modal */
+        .excel-param-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+        .excel-param-table th { background: var(--bg-page); border-bottom: 1px solid var(--border-subtle); padding: 7px 10px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+        .excel-param-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-hairline); vertical-align: middle; }
+        .excel-param-table tr.excel-row-copyable td:first-child { border-left: 3px solid var(--brand-primary); }
+        .excel-param-table tr.excel-row-excelonly { background: #f8fafc; color: var(--text-muted); }
+        .excel-param-table tr.excel-row-excelonly td:first-child { border-left: 3px solid #cbd5e1; }
+        .excel-param-table tr.excel-row-c44 td:first-child { border-left: 3px solid #2563eb; }
+        .excel-cell-badge { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--bg-muted); color: var(--text-primary); }
+        .excel-val-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.92rem; font-weight: 700; color: var(--brand-primary); text-align: right; white-space: nowrap; }
+        .excel-copy-feedback { display: none; font-size: 0.76rem; font-weight: 600; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: var(--radius-sm); padding: 5px 10px; }
         #qs_submit_btn { background-color: #dc2626; border-color: #dc2626; }
         #qs_submit_btn:hover:not(:disabled) { background-color: #b91c1c; border-color: #b91c1c; }
 
@@ -751,6 +763,7 @@
                     <li><hr class="dropdown-divider"></li>
                     <li><button class="dropdown-item fw-semibold text-danger" onclick="exportPDF()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Export PDF Report PDF রিপোর্ট এক্সপোর্ট করুন</button></li>
                     <li><button class="dropdown-item fw-semibold text-primary" onclick="exportCalendarPDF()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 14h4M8 17h8"/></svg>Export Calendar PDF ক্যালেন্ডার PDF এক্সপোর্ট করুন</button></li>
+                    <li><button class="dropdown-item fw-semibold text-success" onclick="openExcelSettingsModal()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg><span class="btn-label-excel-settings">Excel Settings (1_Settings C31:C44)</span></button></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><h6 class="dropdown-header text-danger">Manage Structure</h6></li>
                     <li><button class="dropdown-item text-danger" onclick="deleteVillage()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Delete Village গ্রাম মুছে ফেলুন</button></li>
@@ -1559,6 +1572,28 @@
     </div>
 </div>
 
+<!-- Excel 1_Settings (C31:C44) Helper Modal -->
+<div class="modal fade" id="excelSettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="excelSettingsModalTitle">Excel Parameters (1_Settings C31:C44)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="excelSettingsModalBody"></div>
+            <div class="modal-footer justify-content-between flex-wrap gap-2">
+                <div id="excelCopyFeedback" class="excel-copy-feedback"></div>
+                <div class="d-flex gap-2 ms-auto">
+                    <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="copyExcelSettingsRange()">
+                        📋 <span id="excelCopyC31C40BtnLabel">Copy C31:C40 for Excel (10 rows)</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Summary Modal -->
 <div class="modal fade" id="daeDashboardModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -1834,7 +1869,22 @@ const TRANSLATIONS = {
         qs_date_hint: "Enter just ONE date — the other is calculated automatically.",
         qs_create_btn: "Create Schedule →",
         qs_gps_set: "GPS set",
-        qs_empty_table: "Enter Sowing or Transplanting date above to generate the schedule."
+        qs_empty_table: "Enter Sowing or Transplanting date above to generate the schedule.",
+        // --- Excel 1_Settings (C31:C44) modal ---
+        excel_settings_menu: "Excel Parameters (1_Settings C31:C44)",
+        excel_settings_title: "Excel Parameters — 1_Settings (C31:C44)",
+        excel_copy_btn: "Copy C31:C40 for Excel (10 rows)",
+        excel_copy_done: "Copied C31:C40 (10 rows)! In Excel, select cell C31 and paste (Cmd+V / Ctrl+V).",
+        excel_copy_c44_done: "Copied C44 value ({val})!",
+        excel_howto: "Click <strong>Copy C31:C40</strong> below, then select cell <code>C31</code> on the <code>1_Settings</code> sheet in Excel and paste. Rows <code>C41:C43</code> are intentionally excluded so Excel-side defaults are not overwritten.",
+        excel_no_dates_warn: "Sowing / Transplanting dates are not entered yet, so default values are shown below.",
+        excel_col_cell: "Cell",
+        excel_col_param: "1_Settings Parameter",
+        excel_col_val: "Value",
+        excel_col_basis: "Basis / Note",
+        excel_enter_in_excel: "Set in Excel (not in app)",
+        excel_default_pitan_off: "Default (Pitan OFF)",
+        excel_default_note: "Default"
     },
     bn: {
         title: "৩এফ৪ডি+এমডি প্রো",
@@ -2016,7 +2066,22 @@ const TRANSLATIONS = {
         qs_date_hint: "যেকোনো একটি তারিখ দিন — অন্যটি স্বয়ংক্রিয়ভাবে হিসাব হবে।",
         qs_create_btn: "সময়সূচী তৈরি করুন →",
         qs_gps_set: "GPS সেট",
-        qs_empty_table: "সময়সূচী তৈরি করতে উপরে বপন বা চারা রোপণের তারিখ দিন।"
+        qs_empty_table: "সময়সূচী তৈরি করতে উপরে বপন বা চারা রোপণের তারিখ দিন।",
+        // --- Excel 1_Settings (C31:C44) modal ---
+        excel_settings_menu: "Excel প্যারামিটার (1_Settings C31:C44)",
+        excel_settings_title: "Excel প্যারামিটার — 1_Settings (C31:C44)",
+        excel_copy_btn: "C31:C40 কপি করুন (১০ সারি)",
+        excel_copy_done: "C31:C40 (১০ সারি) কপি হয়েছে! Excel-এ C31 সেল নির্বাচন করে পেস্ট করুন।",
+        excel_copy_c44_done: "C44 মান ({val}) কপি হয়েছে!",
+        excel_howto: "নিচের <strong>C31:C40 কপি করুন</strong> বোতামে ক্লিক করে Excel-এর <code>1_Settings</code> শিটের <code>C31</code> সেলে পেস্ট করুন। Excel-এর মান যাতে মুছে না যায়, তাই <code>C41:C43</code> কপিতে অন্তর্ভুক্ত নয়।",
+        excel_no_dates_warn: "বপন বা চারা রোপণের তারিখ এখনো দেওয়া হয়নি, তাই নিচে ডিফল্ট মান দেখানো হয়েছে।",
+        excel_col_cell: "সেল",
+        excel_col_param: "1_Settings প্যারামিটার",
+        excel_col_val: "মান",
+        excel_col_basis: "হিসাবের ভিত্তি / নোট",
+        excel_enter_in_excel: "Excel-এ ইনপুট করুন (অ্যাপে নেই)",
+        excel_default_pitan_off: "ডিফল্ট (Pitan বন্ধ)",
+        excel_default_note: "ডিফল্ট"
     }
 };
 
@@ -2186,6 +2251,9 @@ function changeLanguage(lang) {
 
     const agroLogicBtn = document.querySelector('.btn-label-agro-logic');
     if(agroLogicBtn) agroLogicBtn.innerText = t('agro_logic_menu');
+
+    const excelSettingsBtn = document.querySelector('.btn-label-excel-settings');
+    if(excelSettingsBtn) excelSettingsBtn.innerText = t('excel_settings_menu');
 
     updateSizeUnitOptions();
     if (typeof populateAgroDropdowns === 'function') populateAgroDropdowns();
@@ -5917,6 +5985,216 @@ function openAgroLogicModal() {
         agroLogicModalObj = new bootstrap.Modal(document.getElementById('agroLogicModal'));
     }
     agroLogicModalObj.show();
+}
+
+// --- Excel 1_Settings (C31:C44) Helper Modal ---
+let excelSettingsModalObj;
+
+function diffDaysISO(startStr, endStr) {
+    if (!startStr || !endStr) return null;
+    const sp = String(startStr).split('-').map(Number);
+    const ep = String(endStr).split('-').map(Number);
+    if (sp.length !== 3 || ep.length !== 3 || sp.some(isNaN) || ep.some(isNaN)) return null;
+    const sUtc = Date.UTC(sp[0], sp[1] - 1, sp[2]);
+    const eUtc = Date.UTC(ep[0], ep[1] - 1, ep[2]);
+    return Math.round((eUtc - sUtc) / 86400000);
+}
+
+function computeExcelSettingsData(f) {
+    const d = (f && f.dates) ? f.dates : {};
+    const s = (f && f.settings) ? f.settings : {};
+    const isSimple = (currentMode === 'simple');
+    const agroActive = (currentMode === 'variety_location' && typeof getFarmerAgroVariety === 'function');
+    const agroVar = agroActive ? getFarmerAgroVariety(f) : null;
+    const hasDates = !!(d.sowing && d.tp);
+
+    const parseOr = (v, fallback) => {
+        const n = parseInt(v, 10);
+        return isNaN(n) ? fallback : n;
+    };
+
+    const defaultTpAge = (agroVar && agroVar.tpAge) ? agroVar.tpAge : 35;
+    const defaultPStart = parseOr(s.p_start_off, DEFAULT_SETTINGS.p_start_off);
+    const defaultPDur = parseOr(s.p_dur, DEFAULT_SETTINGS.p_dur);
+    const defaultMdStart = parseOr(isSimple ? s.sm_md_start_off : s.md_start_off, DEFAULT_SETTINGS.md_start_off);
+    const defaultMdDur = parseOr(isSimple ? s.sm_md_dur : s.md_dur, DEFAULT_SETTINGS.md_dur);
+    const defaultPiCheck = parseOr(s.pi_check_off, DEFAULT_SETTINGS.pi_check_off);
+    const defaultHdDas = parseOr(isSimple ? s.sm_hd_das : s.hd_das, DEFAULT_SETTINGS.hd_das);
+    const defaultPiOff = parseOr(s.pi_off, DEFAULT_SETTINGS.pi_off);
+    const defaultF3dOff = parseOr(s.f3d_off, DEFAULT_SETTINGS.f3d_off);
+    const defaultHvOff = (agroVar && agroVar.ripenDays) ? agroVar.ripenDays : parseOr(s.hv_off, DEFAULT_SETTINGS.hv_off);
+
+    const makeDateRow = (cell, label, startKey, endKey, fallbackVal, fallbackNote) => {
+        const diff = diffDaysISO(d[startKey], d[endKey]);
+        if (diff !== null) {
+            return { cell, label, value: diff, basis: `${d[startKey]} → ${d[endKey]}`, isDefault: false, copyGroup: 'c31_c40' };
+        }
+        return { cell, label, value: fallbackVal, basis: fallbackNote || t('excel_default_note'), isDefault: true, copyGroup: 'c31_c40' };
+    };
+
+    const pitanOffNote = hasDates ? t('excel_default_pitan_off') : t('excel_default_note');
+
+    const rows = [
+        makeDateRow('C31', 'Days from sowing to transplanting (app)', 'sowing', 'tp', defaultTpAge),
+        makeDateRow('C32', 'Pitan start: days after transplanting', 'tp', 'p_start', defaultPStart, pitanOffNote),
+        makeDateRow('C33', 'Pitan duration (days)', 'p_start', 'p_end', defaultPDur, pitanOffNote),
+        makeDateRow('C34', 'MD start: days after sowing (app)', 'sowing', 'md_start', defaultMdStart),
+        makeDateRow('C35', 'MD duration (days)', 'md_start', 'md_end', defaultMdDur),
+        makeDateRow('C36', 'PI check: days after MD start', 'md_start', 'pi_check_start', defaultPiCheck),
+        makeDateRow('C37', 'Heading: days after sowing (app)', 'sowing', 'heading', defaultHdDas),
+        makeDateRow('C38', 'Flooding before heading (days)', 'pi_flood_start', 'heading', defaultPiOff),
+        makeDateRow('C39', '3F4D start before heading (days)', 'f3d1', 'heading', defaultF3dOff),
+        makeDateRow('C40', 'Harvest: days after heading', 'heading', 'harvest', defaultHvOff),
+        { cell: 'C41', label: 'FP: Pitan duration (days)', value: null, basis: t('excel_enter_in_excel'), excelOnly: true, copyGroup: 'none' },
+        { cell: 'C42', label: 'FP: last irrigation, days before harvest', value: null, basis: t('excel_enter_in_excel'), excelOnly: true, copyGroup: 'none' },
+        { cell: 'C43', label: 'Last irrigation before Pitan / MD start (days)', value: null, basis: t('excel_enter_in_excel'), excelOnly: true, copyGroup: 'none' }
+    ];
+
+    const c44Diff = diffDaysISO(d.f3d1, d.f3d2);
+    rows.push({
+        cell: 'C44',
+        label: '3F4D cycle length (days; 8 if one day was lost)',
+        value: c44Diff !== null ? c44Diff : 7,
+        basis: c44Diff !== null ? `${d.f3d1} → ${d.f3d2}` : `${t('excel_default_note')} (7)`,
+        isDefault: c44Diff === null,
+        copyGroup: 'c44'
+    });
+
+    return { hasDates, rows };
+}
+
+function renderExcelSettingsModal() {
+    const f = farmers[activeIdx];
+    const titleEl = document.getElementById('excelSettingsModalTitle');
+    const bodyEl = document.getElementById('excelSettingsModalBody');
+    const copyBtnLabel = document.getElementById('excelCopyC31C40BtnLabel');
+    const feedbackEl = document.getElementById('excelCopyFeedback');
+    if (titleEl) titleEl.textContent = t('excel_settings_title');
+    if (copyBtnLabel) copyBtnLabel.textContent = t('excel_copy_btn');
+    if (feedbackEl) { feedbackEl.style.display = 'none'; feedbackEl.textContent = ''; }
+    if (!bodyEl || !f) return;
+
+    const { hasDates, rows } = computeExcelSettingsData(f);
+    const modeLabel = currentMode === 'variety_location' ? t('mode_varloc') : (currentMode === 'professional' ? t('mode_prof') : t('mode_simple'));
+    const farmerInfo = `${escapeHtml(f.name || '')}${f.village ? ' / ' + escapeHtml(f.village) : ''}`;
+    const dateMeta = hasDates ? `Sowing: <code>${escapeHtml(f.dates.sowing)}</code> &nbsp;|&nbsp; TP: <code>${escapeHtml(f.dates.tp)}</code>` : '';
+
+    let html = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div class="small">
+                <strong>${farmerInfo}</strong>
+                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">${escapeHtml(modeLabel)}</span>
+            </div>
+            ${dateMeta ? `<div class="small text-muted">${dateMeta}</div>` : ''}
+        </div>
+        <div class="alert alert-light border py-2 px-3 mb-2" style="font-size: 0.78rem;">
+            ${t('excel_howto')}
+        </div>`;
+
+    if (!hasDates) {
+        html += `<div class="alert alert-warning py-2 px-3 mb-2" style="font-size: 0.78rem;">⚠️ ${escapeHtml(t('excel_no_dates_warn'))}</div>`;
+    }
+
+    html += `
+        <div class="table-responsive border rounded">
+            <table class="excel-param-table mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 64px;">${escapeHtml(t('excel_col_cell'))}</th>
+                        <th>${escapeHtml(t('excel_col_param'))}</th>
+                        <th class="text-end" style="width: 96px;">${escapeHtml(t('excel_col_val'))}</th>
+                        <th>${escapeHtml(t('excel_col_basis'))}</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+    rows.forEach(r => {
+        if (r.excelOnly) {
+            html += `
+                <tr class="excel-row-excelonly">
+                    <td><span class="excel-cell-badge">${r.cell}</span></td>
+                    <td>${escapeHtml(r.label)}</td>
+                    <td class="text-end text-muted">—</td>
+                    <td><span class="badge bg-secondary-subtle text-secondary border">${escapeHtml(r.basis)}</span></td>
+                </tr>`;
+        } else if (r.copyGroup === 'c44') {
+            html += `
+                <tr class="excel-row-c44">
+                    <td><span class="excel-cell-badge">${r.cell}</span></td>
+                    <td>${escapeHtml(r.label)}</td>
+                    <td class="excel-val-cell" style="color: #1d4ed8;">
+                        ${r.value}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1 ms-1" style="font-size: 0.68rem;" onclick="copySingleExcelValue(${r.value})" title="Copy C44">Copy</button>
+                    </td>
+                    <td class="small text-muted">${escapeHtml(r.basis)}</td>
+                </tr>`;
+        } else {
+            const noteClass = r.isDefault ? 'badge bg-warning-subtle text-dark border border-warning-subtle' : 'small text-muted';
+            html += `
+                <tr class="excel-row-copyable">
+                    <td><span class="excel-cell-badge">${r.cell}</span></td>
+                    <td>${escapeHtml(r.label)}</td>
+                    <td class="excel-val-cell">${r.value}</td>
+                    <td><span class="${noteClass}">${escapeHtml(r.basis)}</span></td>
+                </tr>`;
+        }
+    });
+
+    html += `</tbody></table></div>`;
+    bodyEl.innerHTML = html;
+}
+
+function openExcelSettingsModal() {
+    renderExcelSettingsModal();
+    if (!excelSettingsModalObj) {
+        excelSettingsModalObj = new bootstrap.Modal(document.getElementById('excelSettingsModal'));
+    }
+    excelSettingsModalObj.show();
+}
+
+function copyTextToClipboard(text, onDone) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(onDone).catch(() => {
+            fallbackCopyText(text, onDone);
+        });
+    } else {
+        fallbackCopyText(text, onDone);
+    }
+}
+
+function fallbackCopyText(text, onDone) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (onDone) onDone();
+}
+
+function showExcelCopyFeedback(msg) {
+    const el = document.getElementById('excelCopyFeedback');
+    if (!el) return;
+    el.textContent = '✅ ' + msg;
+    el.style.display = 'inline-block';
+}
+
+function copyExcelSettingsRange() {
+    const f = farmers[activeIdx];
+    if (!f) return;
+    const { rows } = computeExcelSettingsData(f);
+    const c31ToC40 = rows.filter(r => r.copyGroup === 'c31_c40').map(r => String(r.value));
+    copyTextToClipboard(c31ToC40.join('\n'), () => {
+        showExcelCopyFeedback(t('excel_copy_done'));
+    });
+}
+
+function copySingleExcelValue(val) {
+    copyTextToClipboard(String(val), () => {
+        showExcelCopyFeedback(t('excel_copy_c44_done').replace('{val}', String(val)));
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
