@@ -2255,6 +2255,8 @@ function changeLanguage(lang) {
     const excelSettingsBtn = document.querySelector('.btn-label-excel-settings');
     if(excelSettingsBtn) excelSettingsBtn.innerText = t('excel_settings_menu');
 
+    if (typeof updateAiChatLanguage === 'function') updateAiChatLanguage();
+
     updateSizeUnitOptions();
     if (typeof populateAgroDropdowns === 'function') populateAgroDropdowns();
     initInputs(); 
@@ -6505,43 +6507,473 @@ function syncToFirestore() {
     <p class="mb-0">Use this application at your own risk.</p>
 </footer>
 
-<!-- Dify Chatbot Embed -->
-<script>
- window.difyChatbotConfig = {
-  token: 'C0xCBfGt8kgsK54M'
- }
-</script>
-<script src="https://udify.app/embed.min.js" id="C0xCBfGt8kgsK54M" defer></script>
+<!-- 3F4D+MD AI Assistant (Cloudflare Worker + Gemini API) -->
 <style>
-  #dify-chatbot-bubble-button {
-    background-color: #1C64F2 !important;
-  }
-  #dify-chatbot-bubble-window {
-    width: 24rem !important;
-    height: 40rem !important;
-  }
-  .dify-testing-badge {
+  #f3d-chat-fab {
     position: fixed;
-    bottom: 85px;
+    bottom: 20px;
     right: 20px;
-    z-index: 2147483647; /* Keep it on top */
-    background: #fef08a;
-    color: #854d0e;
-    padding: 3px 10px;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    font-weight: bold;
-    pointer-events: none; /* Let clicks pass through if needed */
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    border: 1px solid #fde047;
-    animation: bounceBadge 2s infinite;
+    z-index: 1055;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #0b6e4f;
+    color: #ffffff;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 16px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(11, 110, 79, 0.32);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   }
-  @keyframes bounceBadge {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-3px); }
+  #f3d-chat-fab:hover {
+    background: #08563d;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(11, 110, 79, 0.4);
+  }
+  #f3d-chat-panel {
+    position: fixed;
+    bottom: 78px;
+    right: 20px;
+    z-index: 1055;
+    width: 370px;
+    max-width: calc(100vw - 24px);
+    height: 520px;
+    max-height: calc(100vh - 104px);
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.22);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #f3d-chat-panel.open {
+    display: flex;
+  }
+  .f3d-chat-header {
+    background: #0b6e4f;
+    color: #ffffff;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .f3d-chat-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .f3d-chat-sub {
+    font-size: 0.7rem;
+    opacity: 0.88;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 240px;
+  }
+  .f3d-chat-hbtn {
+    background: rgba(255, 255, 255, 0.16);
+    border: none;
+    color: #ffffff;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .f3d-chat-hbtn:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .f3d-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .f3d-chat-msg {
+    max-width: 88%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+  .f3d-chat-msg.user {
+    align-self: flex-end;
+    background: #0b6e4f;
+    color: #ffffff;
+    border-bottom-right-radius: 3px;
+  }
+  .f3d-chat-msg.model {
+    align-self: flex-start;
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    border-bottom-left-radius: 3px;
+  }
+  .f3d-chat-msg.error {
+    align-self: flex-start;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    border-bottom-left-radius: 3px;
+  }
+  .f3d-chat-msg ul {
+    margin: 4px 0 4px 16px;
+    padding: 0;
+  }
+  .f3d-chat-msg code {
+    background: rgba(15, 23, 42, 0.07);
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+  }
+  .f3d-chat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .f3d-chat-chip {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .f3d-chat-chip:hover {
+    background: #d1fae5;
+  }
+  .f3d-chat-input-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    align-items: flex-end;
+  }
+  #f3d-chat-input {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    resize: none;
+    max-height: 84px;
+    line-height: 1.4;
+    outline: none;
+  }
+  #f3d-chat-input:focus {
+    border-color: #0b6e4f;
+  }
+  #f3d-chat-send {
+    background: #0b6e4f;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #f3d-chat-send:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  @media (max-width: 576px) {
+    #f3d-chat-fab { bottom: 14px; right: 14px; padding: 10px 14px; font-size: 0.82rem; }
+    #f3d-chat-panel { right: 12px; bottom: 68px; width: calc(100vw - 24px); height: 70vh; }
   }
 </style>
-<div class="dify-testing-badge">🤖 AI Chat (Beta / テスト中)</div>
+
+<button id="f3d-chat-fab" type="button" onclick="toggleAiChat()" aria-label="Open AI Chat">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <span id="f3d-chat-fab-label">AI Chat</span>
+</button>
+
+<div id="f3d-chat-panel" role="dialog" aria-label="3F4D+MD AI Assistant">
+  <div class="f3d-chat-header">
+    <div>
+      <div class="f3d-chat-title" id="f3d-chat-title">3F4D+MD AI Assistant</div>
+      <div class="f3d-chat-sub" id="f3d-chat-context-pill">Linked to active farmer schedule</div>
+    </div>
+    <div class="d-flex gap-1">
+      <button type="button" class="f3d-chat-hbtn" onclick="resetAiChat()" title="Reset conversation" aria-label="Reset conversation">↺</button>
+      <button type="button" class="f3d-chat-hbtn" onclick="toggleAiChat(false)" title="Close" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="f3d-chat-messages" id="f3d-chat-messages"></div>
+  <div class="f3d-chat-input-bar">
+    <textarea id="f3d-chat-input" rows="1" placeholder="Ask about 3F4D+MD or this schedule..." onkeydown="handleAiChatKeydown(event)"></textarea>
+    <button id="f3d-chat-send" type="button" onclick="sendAiChatMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+const AI_CHAT_ENDPOINT = "https://f3d-md-chat.kamitake2007.workers.dev";
+let aiChatHistory = [];
+let aiChatBusy = false;
+
+const AI_CHAT_I18N = {
+  en: {
+    fab: "AI Chat",
+    title: "3F4D+MD AI Assistant",
+    placeholder: "Ask about 3F4D+MD or this schedule...",
+    send: "Send",
+    welcome: "Hello! Ask me anything about <strong>3F4D+MD</strong> water management, field checks, or the active farmer's schedule (English / বাংলা / 日本語).",
+    thinking: "Thinking...",
+    offline: "You are offline. AI Chat requires an internet connection.",
+    errPrefix: "Could not get a response: ",
+    retry: "Retry",
+    chips: [
+      "When should I start MD?",
+      "What is this farmer's next task?",
+      "How to handle rain during 3F4D?"
+    ]
+  },
+  bn: {
+    fab: "AI চ্যাট",
+    title: "৩এফ৪ডি+এমডি AI সহায়ক",
+    placeholder: "৩এফ৪ডি+এমডি বা এই সময়সূচী সম্পর্কে জিজ্ঞাসা করুন...",
+    send: "পাঠান",
+    welcome: "নমস্কার / আসসালামু আলাইকুম! <strong>3F4D+MD</strong> পানি ব্যবস্থাপনা, মাঠ যাচাই, বা বর্তমান কৃষকের সময়সূচী নিয়ে যেকোনো প্রশ্ন করুন (বাংলা / English / 日本語)।",
+    thinking: "উত্তর তৈরি হচ্ছে...",
+    offline: "আপনি এখন অফলাইনে আছেন। AI চ্যাটের জন্য ইন্টারনেট সংযোগ প্রয়োজন।",
+    errPrefix: "উত্তর পাওয়া যায়নি: ",
+    retry: "আবার চেষ্টা করুন",
+    chips: [
+      "কখন MD শুরু করব?",
+      "এই কৃষকের পরের কাজ কী?",
+      "3F4D চলাকালীন বৃষ্টি হলে কী করব?"
+    ]
+  }
+};
+
+function getAiChatStrings() {
+  return (typeof currentLang !== "undefined" && currentLang === "bn") ? AI_CHAT_I18N.bn : AI_CHAT_I18N.en;
+}
+
+function buildAiFarmerContext() {
+  const today = new Date().toISOString().slice(0, 10);
+  const ctx = {
+    mode: typeof currentMode !== "undefined" ? currentMode : "simple",
+    lang: typeof currentLang !== "undefined" ? currentLang : "en",
+    today
+  };
+  if (typeof farmers !== "undefined" && typeof activeIdx !== "undefined" && farmers[activeIdx]) {
+    const f = farmers[activeIdx];
+    ctx.farmerName = f.name || "";
+    ctx.village = f.village || "";
+    if (typeof resolveFarmerVarietyState === "function") {
+      const st = resolveFarmerVarietyState(f);
+      ctx.variety = (st && (st.label || st.varlocVarietyId || st.profileVariety)) || f.variety || "";
+    } else {
+      ctx.variety = f.variety || "";
+    }
+    if (f.agro_model && f.agro_model.regionId) {
+      ctx.region = f.agro_model.regionId;
+    }
+    if (f.dates && typeof f.dates === "object") {
+      ctx.dates = { ...f.dates };
+    }
+  }
+  return ctx;
+}
+
+function formatAiMessageHtml(text) {
+  const safe = (typeof escapeHtml === "function")
+    ? escapeHtml(String(text || ""))
+    : String(text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const lines = safe.split(/\r?\n/);
+  let html = "";
+  let inList = false;
+  lines.forEach((line) => {
+    const trimmed = line.trim();
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
+    const inline = (s) => s
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+    if (bulletMatch) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += `<li>${inline(bulletMatch[1])}</li>`;
+    } else {
+      if (inList) { html += "</ul>"; inList = false; }
+      if (trimmed) html += `<div style="margin-bottom:4px;">${inline(trimmed)}</div>`;
+    }
+  });
+  if (inList) html += "</ul>";
+  return html || safe;
+}
+
+function updateAiChatContextPill() {
+  const pill = document.getElementById("f3d-chat-context-pill");
+  if (!pill) return;
+  const ctx = buildAiFarmerContext();
+  const parts = [];
+  if (ctx.farmerName) parts.push(ctx.farmerName);
+  if (ctx.variety) parts.push(ctx.variety);
+  if (ctx.mode) parts.push(ctx.mode);
+  pill.textContent = parts.length ? parts.join(" · ") : "3F4D+MD Pro";
+}
+
+function renderAiChatMessages() {
+  const box = document.getElementById("f3d-chat-messages");
+  if (!box) return;
+  const s = getAiChatStrings();
+  let html = `<div class="f3d-chat-msg model">${s.welcome}</div>`;
+
+  if (aiChatHistory.length === 0) {
+    html += `<div class="f3d-chat-chips">` +
+      s.chips.map((q, idx) => `<button type="button" class="f3d-chat-chip" onclick="sendAiQuickQuestion(${idx})">${escapeHtml(q)}</button>`).join("") +
+      `</div>`;
+  }
+
+  aiChatHistory.forEach((m) => {
+    if (m.role === "user") {
+      html += `<div class="f3d-chat-msg user">${escapeHtml(m.text)}</div>`;
+    } else if (m.role === "error") {
+      html += `<div class="f3d-chat-msg error">${escapeHtml(m.text)} <button type="button" class="btn btn-outline-danger btn-sm py-0 px-1 ms-1" style="font-size:0.7rem;" onclick="retryLastAiChat()">${escapeHtml(s.retry)}</button></div>`;
+    } else {
+      html += `<div class="f3d-chat-msg model">${formatAiMessageHtml(m.text)}</div>`;
+    }
+  });
+
+  if (aiChatBusy) {
+    html += `<div class="f3d-chat-msg model text-muted fst-italic">${escapeHtml(s.thinking)}</div>`;
+  }
+
+  box.innerHTML = html;
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateAiChatLanguage() {
+  const s = getAiChatStrings();
+  const fabLabel = document.getElementById("f3d-chat-fab-label");
+  const titleEl = document.getElementById("f3d-chat-title");
+  const inputEl = document.getElementById("f3d-chat-input");
+  const sendBtn = document.getElementById("f3d-chat-send");
+  if (fabLabel) fabLabel.textContent = s.fab;
+  if (titleEl) titleEl.textContent = s.title;
+  if (inputEl) inputEl.placeholder = s.placeholder;
+  if (sendBtn) sendBtn.textContent = s.send;
+  updateAiChatContextPill();
+  renderAiChatMessages();
+}
+
+function toggleAiChat(forceState) {
+  const panel = document.getElementById("f3d-chat-panel");
+  if (!panel) return;
+  const shouldOpen = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
+  panel.classList.toggle("open", shouldOpen);
+  if (shouldOpen) {
+    updateAiChatLanguage();
+    const inputEl = document.getElementById("f3d-chat-input");
+    if (inputEl) setTimeout(() => inputEl.focus(), 50);
+  }
+}
+
+function resetAiChat() {
+  aiChatHistory = [];
+  aiChatBusy = false;
+  updateAiChatContextPill();
+  renderAiChatMessages();
+}
+
+function sendAiQuickQuestion(idx) {
+  const s = getAiChatStrings();
+  if (s.chips[idx]) sendAiChatMessage(s.chips[idx]);
+}
+
+function handleAiChatKeydown(e) {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendAiChatMessage();
+  }
+}
+
+function retryLastAiChat() {
+  if (aiChatBusy) return;
+  // Remove trailing error entries
+  while (aiChatHistory.length && aiChatHistory[aiChatHistory.length - 1].role === "error") {
+    aiChatHistory.pop();
+  }
+  if (aiChatHistory.length && aiChatHistory[aiChatHistory.length - 1].role === "user") {
+    const lastText = aiChatHistory.pop().text;
+    sendAiChatMessage(lastText);
+  }
+}
+
+async function sendAiChatMessage(presetText) {
+  if (aiChatBusy) return;
+  const inputEl = document.getElementById("f3d-chat-input");
+  const sendBtn = document.getElementById("f3d-chat-send");
+  const text = (typeof presetText === "string" ? presetText : (inputEl ? inputEl.value : "")).trim();
+  if (!text) return;
+
+  const s = getAiChatStrings();
+  if (inputEl && typeof presetText !== "string") inputEl.value = "";
+
+  aiChatHistory.push({ role: "user", text });
+  updateAiChatContextPill();
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    aiChatHistory.push({ role: "error", text: s.offline });
+    renderAiChatMessages();
+    return;
+  }
+
+  aiChatBusy = true;
+  if (sendBtn) sendBtn.disabled = true;
+  renderAiChatMessages();
+
+  const payloadMessages = aiChatHistory
+    .filter((m) => m.role === "user" || m.role === "model")
+    .slice(-12);
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
+
+  try {
+    const resp = await fetch(AI_CHAT_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: payloadMessages,
+        farmerContext: buildAiFarmerContext()
+      }),
+      signal: controller ? controller.signal : undefined
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.reply) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    aiChatHistory.push({ role: "model", text: data.reply });
+  } catch (err) {
+    const msg = (err && err.name === "AbortError") ? "Request timed out (25s)." : ((err && err.message) || "Network error");
+    aiChatHistory.push({ role: "error", text: s.errPrefix + msg });
+  } finally {
+    if (timer) clearTimeout(timer);
+    aiChatBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+    renderAiChatMessages();
+  }
+}
+</script>
 
 </body>
 </html><!-- Deployment Test -->
