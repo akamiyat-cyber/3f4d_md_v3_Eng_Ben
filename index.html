@@ -6509,8 +6509,12 @@ function syncToFirestore() {
 </script>
 
 <footer class="text-center mt-5 mb-4 text-secondary" style="font-size: 0.75rem; border-top: 1px solid #dee2e6; padding-top: 20px;">
-    <div class="mb-3">
-        <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fhits.dwyl.com%2Fakamiyat-cyber%2F3f4d_md_v3_Eng_Ben.json%3Fcolor%3Dpink" alt="Users"/>
+    <div id="site-counter-bar" class="d-inline-flex align-items-center flex-wrap justify-content-center gap-2 px-3 py-1 mb-3 rounded-pill border bg-light" style="font-size: 0.75rem; color: #334155; font-variant-numeric: tabular-nums;">
+        <span>👁️ <strong id="cnt-visits">—</strong> <span class="text-muted">Visits</span></span>
+        <span class="text-muted">·</span>
+        <span>👤 <strong id="cnt-unique">—</strong> <span class="text-muted">Unique Viewers</span></span>
+        <span class="text-muted">·</span>
+        <span class="text-muted">Since <strong id="cnt-since" class="text-dark">2026-12-15</strong></span>
     </div>
     <p class="mb-1">This app was developed by Takehiro Kamiya (Univ. Tokyo).</p>
     <p class="mb-2">Use this application at your own risk.</p>
@@ -6985,6 +6989,76 @@ async function sendAiChatMessage(presetText) {
     aiChatBusy = false;
     if (sendBtn) sendBtn.disabled = false;
     renderAiChatMessages();
+  }
+}
+
+// --- Site Visitor / Unique Viewer / Since Counter (Cloudflare Worker + KV) ---
+function getOrCreateVisitorId() {
+  try {
+    let vid = localStorage.getItem("f3d_visitor_id");
+    if (!vid || !/^[a-zA-Z0-9_-]{8,64}$/.test(vid)) {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        vid = crypto.randomUUID().replace(/-/g, "");
+      } else {
+        vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      }
+      localStorage.setItem("f3d_visitor_id", vid);
+    }
+    return vid;
+  } catch (e) {
+    return "";
+  }
+}
+
+function renderSiteCounter(data) {
+  if (!data) return;
+  const vEl = document.getElementById("cnt-visits");
+  const uEl = document.getElementById("cnt-unique");
+  const sEl = document.getElementById("cnt-since");
+  if (vEl && typeof data.visits === "number") vEl.textContent = data.visits.toLocaleString();
+  if (uEl && typeof data.unique === "number") uEl.textContent = data.unique.toLocaleString();
+  if (sEl && data.since) sEl.textContent = data.since;
+}
+
+async function initSiteCounter() {
+  try {
+    const cached = localStorage.getItem("f3d_counter_cache");
+    if (cached) renderSiteCounter(JSON.parse(cached));
+  } catch (e) {}
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+  const counterUrl = AI_CHAT_ENDPOINT + "/counter";
+  const visitorId = getOrCreateVisitorId();
+  let alreadyCounted = false;
+  try {
+    alreadyCounted = sessionStorage.getItem("f3d_visit_counted") === "1";
+  } catch (e) {}
+
+  try {
+    const resp = await fetch(counterUrl, {
+      method: alreadyCounted ? "GET" : "POST",
+      headers: alreadyCounted ? undefined : { "Content-Type": "application/json" },
+      body: alreadyCounted ? undefined : JSON.stringify({ visitorId, countVisit: true })
+    });
+    const data = await resp.json().catch(() => null);
+    if (data && data.ok) {
+      renderSiteCounter(data);
+      try {
+        localStorage.setItem("f3d_counter_cache", JSON.stringify({ visits: data.visits, unique: data.unique, since: data.since }));
+        if (!alreadyCounted) sessionStorage.setItem("f3d_visit_counted", "1");
+      } catch (e) {}
+    }
+  } catch (e) {
+    // Keep cached values silently if network fails
+  }
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSiteCounter);
+  } else {
+    initSiteCounter();
   }
 }
 </script>

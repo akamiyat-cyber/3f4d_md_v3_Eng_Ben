@@ -8,6 +8,10 @@
  * - GEMINI_MODEL   (Text, optional):   Default "gemini-2.5-flash"
  * - ALLOWED_ORIGINS (Text, optional):  Comma-separated allowed origins
  *                                      Default: "https://akamiyat-cyber.github.io"
+ * - COUNTER_SINCE  (Text, optional):   Start date shown in footer counter (e.g. "2026-12-15")
+ *
+ * KV Binding (Cloudflare Dashboard -> Settings -> Bindings -> Add -> KV namespace):
+ * - COUNTER_KV     (KV Namespace):     Stores visits, unique viewer count, and anonymous visitor IDs
  */
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
@@ -165,12 +169,84 @@ function buildContextBlock(ctx) {
   return `\n\n[Active Farmer Context from App]\n${lines.join("\n")}\nUse this context when the user asks about "this farmer", "my schedule", "next task", or specific dates.`;
 }
 
+function getTodayJST() {
+  const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+
+async function handleCounter(request, env, origin) {
+  if (!env.COUNTER_KV) {
+    return jsonResponse(
+      { ok: false, configured: false, error: "COUNTER_KV binding is not configured yet" },
+      200,
+      origin,
+      env
+    );
+  }
+
+  let since = env.COUNTER_SINCE || (await env.COUNTER_KV.get("meta:since"));
+  if (!since) {
+    since = getTodayJST();
+    await env.COUNTER_KV.put("meta:since", since);
+  }
+
+  let visits = parseInt((await env.COUNTER_KV.get("meta:visits")) || "0", 10) || 0;
+  let unique = parseInt((await env.COUNTER_KV.get("meta:unique")) || "0", 10) || 0;
+
+  if (request.method === "GET") {
+    return jsonResponse({ ok: true, configured: true, visits, unique, since }, 200, origin, env);
+  }
+
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405, origin, env);
+  }
+
+  if (origin && !isOriginAllowed(origin, env)) {
+    return jsonResponse({ error: "Origin not allowed" }, 403, origin, env);
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+
+  const countVisit = body.countVisit !== false;
+  const rawVid = typeof body.visitorId === "string" ? body.visitorId.trim() : "";
+  const visitorId = /^[a-zA-Z0-9_-]{8,64}$/.test(rawVid) ? rawVid : "";
+
+  if (countVisit) {
+    visits += 1;
+    await env.COUNTER_KV.put("meta:visits", String(visits));
+  }
+
+  if (visitorId) {
+    const seenKey = `u:${visitorId}`;
+    const alreadySeen = await env.COUNTER_KV.get(seenKey);
+    if (!alreadySeen) {
+      unique += 1;
+      await Promise.all([
+        env.COUNTER_KV.put(seenKey, "1"),
+        env.COUNTER_KV.put("meta:unique", String(unique)),
+      ]);
+    }
+  }
+
+  return jsonResponse({ ok: true, configured: true, visits, unique, since }, 200, origin, env);
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
+    }
+
+    if (url.pathname === "/counter") {
+      return handleCounter(request, env, origin);
     }
 
     if (request.method === "GET") {
