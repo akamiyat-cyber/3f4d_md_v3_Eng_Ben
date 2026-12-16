@@ -714,6 +714,42 @@
         .excel-cell-badge { display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--bg-muted); color: var(--text-primary); }
         .excel-val-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.92rem; font-weight: 700; color: var(--brand-primary); text-align: right; white-space: nowrap; }
         .excel-copy-feedback { display: none; font-size: 0.76rem; font-weight: 600; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: var(--radius-sm); padding: 5px 10px; }
+
+        /* Mode Guide welcome modal */
+        .mode-guide-card {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+        }
+        .mode-guide-card:hover {
+            border-color: var(--brand-primary);
+            box-shadow: 0 4px 12px rgba(11, 110, 79, 0.12);
+            transform: translateY(-1px);
+        }
+        .mode-guide-card.recommended {
+            background: #f0fdf4;
+            border: 2px solid var(--brand-primary);
+            box-shadow: 0 4px 14px rgba(11, 110, 79, 0.10);
+        }
+        .mode-guide-rec-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: var(--brand-primary);
+            color: #ffffff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.02em;
+        }
         #qs_submit_btn { background-color: #dc2626; border-color: #dc2626; }
         #qs_submit_btn:hover:not(:disabled) { background-color: #b91c1c; border-color: #b91c1c; }
 
@@ -805,6 +841,7 @@
                     </li>
                     <li><button class="dropdown-item" onclick="openLogicModal()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span class="btn-label-logic-config">Logic Configuration (Formulas)</span></button></li>
                     <li><button class="dropdown-item" onclick="openAgroLogicModal()"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span class="btn-label-agro-logic">Variety × Location Model (How it works)</span></button></li>
+                    <li><button class="dropdown-item" onclick="openModeGuideModal(true)"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span class="btn-label-mode-guide">Mode Guide (3 Modes)</span></button></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <button class="dropdown-item text-muted" onclick="unlockAdminSync(event)" id="admin-sync-unlock-btn" style="font-size: 0.8rem;">
@@ -1604,6 +1641,31 @@
 </div>
 
 <!-- Summary Modal -->
+<div class="modal fade" id="modeGuideModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2 px-3" style="background: #f0fdf4; border-bottom: 1px solid #bbf7d0;">
+                <h5 class="modal-title fw-bold" id="modeGuideModalTitle" style="font-size: 0.98rem; color: #064e3b;">Welcome to 3F4D+MD Pro — Choose Your Mode</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Language">
+                        <button type="button" class="btn btn-outline-success py-0 px-2" id="mg-lang-en" style="font-size: 0.72rem;" onclick="switchModeGuideLang('en')">EN</button>
+                        <button type="button" class="btn btn-outline-success py-0 px-2" id="mg-lang-bn" style="font-size: 0.72rem;" onclick="switchModeGuideLang('bn')">বাংলা</button>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="saveModeGuideDismissPref()"></button>
+                </div>
+            </div>
+            <div class="modal-body px-3 py-3" id="modeGuideModalBody"></div>
+            <div class="modal-footer justify-content-between flex-wrap gap-2 py-2 px-3">
+                <div class="form-check m-0">
+                    <input class="form-check-input" type="checkbox" id="modeGuideDontShowAgain" checked>
+                    <label class="form-check-label small text-muted" for="modeGuideDontShowAgain" id="modeGuideDontShowLabel">Don't show again</label>
+                </div>
+                <button type="button" class="btn btn-success btn-sm fw-semibold" id="modeGuideStartBtn" onclick="selectModeFromGuide('variety_location')">Start with Variety × Location →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="daeDashboardModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
@@ -1893,7 +1955,18 @@ const TRANSLATIONS = {
         excel_col_basis: "Basis / Note",
         excel_enter_in_excel: "Set in Excel (not in app)",
         excel_default_pitan_off: "Default (Pitan OFF)",
-        excel_default_note: "Default"
+        excel_default_note: "Default",
+        // --- Mode Guide welcome modal ---
+        mg_menu: "Mode Guide (3 Modes)",
+        mg_title: "Welcome to 3F4D+MD Pro — Choose Your Mode",
+        mg_lead: "This app offers 3 modes depending on your needs. You can switch modes anytime from the top menu.",
+        mg_rec_badge: "★ Recommended",
+        mg_varloc_desc: "<strong>Best for most users.</strong> Automatically adjusts Heading, MD, and 3F4D dates using your <strong>rice variety, local temperature, and daylength</strong> (supports Bangladesh & Japan).",
+        mg_simple_desc: "<strong>Quick fixed-day mode.</strong> Creates a schedule with minimal input using standard fixed days (e.g., MD at 80 days after sowing). Best when you want the simplest setup.",
+        mg_prof_desc: "<strong>For extension officers & researchers.</strong> Unlocks full formula settings, <strong>Pitan</strong>, <strong>PI check</strong>, and the <strong>Summary Map</strong> for multiple farmers.",
+        mg_dont_show: "Don't show again",
+        mg_start_btn: "Start with Variety × Location →",
+        mg_click_hint: "Tap a mode card to start"
     },
     bn: {
         title: "৩এফ৪ডি+এমডি প্রো",
@@ -2090,7 +2163,18 @@ const TRANSLATIONS = {
         excel_col_basis: "হিসাবের ভিত্তি / নোট",
         excel_enter_in_excel: "Excel-এ ইনপুট করুন (অ্যাপে নেই)",
         excel_default_pitan_off: "ডিফল্ট (Pitan বন্ধ)",
-        excel_default_note: "ডিফল্ট"
+        excel_default_note: "ডিফল্ট",
+        // --- Mode Guide welcome modal ---
+        mg_menu: "মোড গাইড (৩টি মোড)",
+        mg_title: "3F4D+MD Pro-এ স্বাগতম — আপনার মোড বেছে নিন",
+        mg_lead: "আপনার প্রয়োজন অনুযায়ী এই অ্যাপে ৩টি মোড আছে। উপরের মেনু থেকে যেকোনো সময় মোড পরিবর্তন করা যাবে।",
+        mg_rec_badge: "★ প্রস্তাবিত",
+        mg_varloc_desc: "<strong>অধিকাংশ ব্যবহারকারীর জন্য সেরা।</strong> আপনার <strong>ধানের জাত, স্থানীয় তাপমাত্রা ও এলাকা (বা GPS)</strong> অনুযায়ী শীষ আসা, MD ও 3F4D-এর তারিখ স্বয়ংক্রিয়ভাবে হিসাব করে।",
+        mg_simple_desc: "<strong>সহজ নির্দিষ্ট-দিন মোড।</strong> কম ইনপুটে সাধারণ নির্দিষ্ট দিন (যেমন বপনের ৮০ দিন পর MD) ব্যবহার করে দ্রুত সময়সূচী তৈরি করে।",
+        mg_prof_desc: "<strong>কৃষি কর্মকর্তা (DAE/SAAO) ও গবেষকদের জন্য।</strong> সম্পূর্ণ সেটিংস কাস্টমাইজেশন, <strong>পিতান (Pitan)</strong>, <strong>শীষ পরীক্ষা (PI check)</strong> এবং একাধিক কৃষকের জন্য <strong>ম্যাপ সামারি</strong> সুবিধা দেয়।",
+        mg_dont_show: "আর দেখাবেন না",
+        mg_start_btn: "Variety × Location দিয়ে শুরু করুন →",
+        mg_click_hint: "শুরু করতে যেকোনো মোডে ট্যাপ করুন"
     }
 };
 
@@ -2263,6 +2347,9 @@ function changeLanguage(lang) {
 
     const excelSettingsBtn = document.querySelector('.btn-label-excel-settings');
     if(excelSettingsBtn) excelSettingsBtn.innerText = t('excel_settings_menu');
+
+    const modeGuideBtn = document.querySelector('.btn-label-mode-guide');
+    if(modeGuideBtn) modeGuideBtn.innerText = t('mg_menu');
 
     if (typeof updateAiChatLanguage === 'function') updateAiChatLanguage();
 
@@ -6208,12 +6295,102 @@ function copySingleExcelValue(val) {
     });
 }
 
+// --- Mode Guide Welcome Modal ---
+let modeGuideModalObj;
+
+function renderModeGuideModal() {
+    const titleEl = document.getElementById('modeGuideModalTitle');
+    const bodyEl = document.getElementById('modeGuideModalBody');
+    const dontShowLabel = document.getElementById('modeGuideDontShowLabel');
+    const startBtn = document.getElementById('modeGuideStartBtn');
+    const enBtn = document.getElementById('mg-lang-en');
+    const bnBtn = document.getElementById('mg-lang-bn');
+
+    if (titleEl) titleEl.textContent = t('mg_title');
+    if (dontShowLabel) dontShowLabel.textContent = t('mg_dont_show');
+    if (startBtn) startBtn.textContent = t('mg_start_btn');
+    if (enBtn) enBtn.classList.toggle('active', currentLang !== 'bn');
+    if (bnBtn) bnBtn.classList.toggle('active', currentLang === 'bn');
+    if (!bodyEl) return;
+
+    bodyEl.innerHTML = `
+        <p class="small text-secondary mb-2">${escapeHtml(t('mg_lead'))}</p>
+        <div class="small text-muted mb-2" style="font-size: 0.72rem;">${escapeHtml(t('mg_click_hint'))}</div>
+
+        <button type="button" class="mode-guide-card recommended" onclick="selectModeFromGuide('variety_location')">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                <span class="fw-bold" style="font-size: 0.92rem; color: #065f46;">🌍 ${escapeHtml(t('mode_varloc'))}</span>
+                <span class="mode-guide-rec-badge">${escapeHtml(t('mg_rec_badge'))}</span>
+            </div>
+            <div class="small text-dark" style="line-height: 1.5;">${t('mg_varloc_desc')}</div>
+        </button>
+
+        <button type="button" class="mode-guide-card" onclick="selectModeFromGuide('simple')">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold" style="font-size: 0.9rem; color: var(--text-primary);">⚡ ${escapeHtml(t('mode_simple'))}</span>
+            </div>
+            <div class="small text-secondary" style="line-height: 1.5;">${t('mg_simple_desc')}</div>
+        </button>
+
+        <button type="button" class="mode-guide-card mb-0" onclick="selectModeFromGuide('professional')">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold" style="font-size: 0.9rem; color: var(--text-primary);">🛠️ ${escapeHtml(t('mode_prof'))}</span>
+            </div>
+            <div class="small text-secondary" style="line-height: 1.5;">${t('mg_prof_desc')}</div>
+        </button>
+    `;
+}
+
+function switchModeGuideLang(lang) {
+    changeLanguage(lang);
+    renderModeGuideModal();
+}
+
+function saveModeGuideDismissPref() {
+    const cb = document.getElementById('modeGuideDontShowAgain');
+    try {
+        if (cb && cb.checked) localStorage.setItem('f3d_hide_mode_guide', '1');
+        else localStorage.removeItem('f3d_hide_mode_guide');
+    } catch (e) {}
+}
+
+function selectModeFromGuide(mode) {
+    saveModeGuideDismissPref();
+    changeMode(mode);
+    if (modeGuideModalObj) modeGuideModalObj.hide();
+}
+
+function openModeGuideModal(isManual) {
+    const cb = document.getElementById('modeGuideDontShowAgain');
+    if (cb) {
+        try {
+            cb.checked = isManual ? (localStorage.getItem('f3d_hide_mode_guide') === '1') : true;
+        } catch (e) {
+            cb.checked = true;
+        }
+    }
+    renderModeGuideModal();
+    if (!modeGuideModalObj) {
+        const modalEl = document.getElementById('modeGuideModal');
+        if (modalEl) {
+            modeGuideModalObj = new bootstrap.Modal(modalEl);
+            modalEl.addEventListener('hidden.bs.modal', saveModeGuideDismissPref);
+        }
+    }
+    if (modeGuideModalObj) modeGuideModalObj.show();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     changeLanguage(localStorage.getItem('f3d_lang') || 'en');
     memoModal = new bootstrap.Modal(document.getElementById('memoModal'));
     galleryModalObj = new bootstrap.Modal(document.getElementById('galleryModal'));
     logicModalObj = new bootstrap.Modal(document.getElementById('logicModal'));
-    initApp(); 
+    initApp();
+    try {
+        if (localStorage.getItem('f3d_hide_mode_guide') !== '1') {
+            openModeGuideModal(false);
+        }
+    } catch (e) {}
     calendar = new FullCalendar.Calendar(document.getElementById('calendar'), { 
         initialView: 'dayGridMonth', 
         headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
