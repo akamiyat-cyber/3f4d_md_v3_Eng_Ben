@@ -751,8 +751,8 @@
             <button id="btn-dae-dashboard" class="btn toolbar-btn prof-only" onclick="openDaeDashboard()" title="Summary" style="display:none;"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>Summary</button>
 
             <select id="mode-selector" class="form-select form-select-sm toolbar-select" onchange="changeMode(this.value)">
+                <option value="variety_location" id="opt_mode_varloc" selected>Variety × Location</option>
                 <option value="simple" id="opt_mode_simple">Simple</option>
-                <option value="variety_location" id="opt_mode_varloc">Variety × Location</option>
                 <option value="professional" id="opt_mode_prof">Professional</option>
             </select>
             <select id="lang-selector" class="form-select form-select-sm toolbar-select" onchange="changeLanguage(this.value)">
@@ -910,7 +910,7 @@
                 </div>
             </div>
 
-            <div class="card" id="varloc-settings-card" style="display: none;">
+            <div class="card" id="varloc-settings-card">
                 <div class="card-header" data-bs-toggle="collapse" data-bs-target="#collapseVarLoc" id="hdr-settings-varloc">1. Variety & Location Settings</div>
                 <div id="collapseVarLoc" class="collapse show">
                     <div class="card-body row g-2">
@@ -1032,7 +1032,7 @@
                 </div>
             </div>
 
-            <div class="card" id="simple-settings-card">
+            <div class="card" id="simple-settings-card" style="display: none;">
                 <div class="card-header collapsed" data-bs-toggle="collapse" data-bs-target="#collapseSimple" id="hdr-settings-simple">1. Basic settings (Simple Mode)</div>
                 <div id="collapseSimple" class="collapse">
                     <div class="card-body row g-2">
@@ -2095,7 +2095,7 @@ const TRANSLATIONS = {
 };
 
 let currentLang = localStorage.getItem('f3d_lang') || 'en';
-let currentMode = 'simple'; // Always default to Simple on app load
+let currentMode = 'variety_location'; // Always default to Variety × Location on app load
 
 function changeMode(mode) {
     currentMode = mode;
@@ -4318,8 +4318,8 @@ function renderQuickStartPanel() {
                     <span class="qs-title">${escapeHtml(t('qs_title'))}</span>
                 </div>
                 <div class="qs-mode-pills" role="group" aria-label="Mode">
-                    <button type="button" class="qs-mode-pill ${currentMode === 'simple' ? 'active' : ''}" onclick="changeMode('simple')">${escapeHtml(t('mode_simple'))}</button>
                     <button type="button" class="qs-mode-pill ${currentMode === 'variety_location' ? 'active' : ''}" onclick="changeMode('variety_location')">${escapeHtml(t('mode_varloc'))}</button>
+                    <button type="button" class="qs-mode-pill ${currentMode === 'simple' ? 'active' : ''}" onclick="changeMode('simple')">${escapeHtml(t('mode_simple'))}</button>
                     <button type="button" class="qs-mode-pill ${currentMode === 'professional' ? 'active' : ''}" onclick="changeMode('professional')">${escapeHtml(t('mode_prof'))}</button>
                 </div>
             </div>
@@ -6789,7 +6789,7 @@ function getAiChatStrings() {
 function buildAiFarmerContext() {
   const today = new Date().toISOString().slice(0, 10);
   const ctx = {
-    mode: typeof currentMode !== "undefined" ? currentMode : "simple",
+    mode: typeof currentMode !== "undefined" ? currentMode : "variety_location",
     lang: typeof currentLang !== "undefined" ? currentLang : "en",
     today
   };
