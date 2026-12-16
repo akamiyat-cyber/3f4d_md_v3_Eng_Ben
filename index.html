@@ -4678,7 +4678,7 @@ function refreshViews() {
         if (item.kind === 'percolation') {
             const rowClass = item.overdue ? 'row-error' : 'row-pi';
             let actionsHtml = "";
-            if (currentMode === 'professional') {
+            if (currentMode === 'professional' || currentMode === 'variety_location') {
                 const smsBody = encodeURIComponent(`Reminder: ${t('perc_title')} is scheduled for ${item.benDate} (${item.dateStr} ${item.timeStr}). ${t('perc_task_check')}`);
                 actionsHtml = `<br><a href="sms:?body=${smsBody}" class="text-decoration-none me-1" title="Send SMS">📱</a><a href="https://wa.me/?text=${smsBody}" target="_blank" class="text-decoration-none" title="Send WhatsApp">💬</a>`;
             }
@@ -4708,7 +4708,7 @@ function refreshViews() {
         }
         
         let actionsHtml = "";
-        if (currentMode === 'professional') {
+        if (currentMode === 'professional' || currentMode === 'variety_location') {
             const smsBody = encodeURIComponent(`Reminder: ${t(k.id)} is scheduled for ${benDate} (${val}).`);
             actionsHtml = `<br><a href="sms:?body=${smsBody}" class="text-decoration-none me-1" title="Send SMS">📱</a><a href="https://wa.me/?text=${smsBody}" target="_blank" class="text-decoration-none" title="Send WhatsApp">💬</a>`;
         }
